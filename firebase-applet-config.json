@@ -1,12 +1,12 @@
 {
-  "projectId": "pantau-vendor-wm",
   "appId": "1:413762629759:web:6917111434e2e38220cf4a",
-  "apiKey": "AIzaSyAyZEgPInFw0ilVgdHq29guqd_dCX4UAUU",
-  "authDomain": "pantau-vendor-wm.firebaseapp.com",
+  "apiKey": "AIzaSyDfB1g---uDSpFowdfvpUBcIt8QqoVeGgs",
+  "authDomain": "wm-pantau-vendor-dev-f106b.firebaseapp.com",
+  "projectId": "wm-pantau-vendor-dev-f106b",
+  "storageBucket": "wm-pantau-vendor-dev-f106b.firebasestorage.app",
+  "messagingSenderId": "181732797842",
   "firestoreDatabaseId": "ai-studio-54f2ccc2-f4ea-431c-81e7-bcb721d0fa4a",
-  "storageBucket": "pantau-vendor-wm.firebasestorage.app",
-  "messagingSenderId": "413762629759",
   "measurementId": "",
-  "oAuthClientId": "413762629759-ddl1u8o20go9hv5rp82nv1qg20qn4hpt.apps.googleusercontent.com",
+  "oAuthClientId": "181732797842-1npara2heq3q9hgdua3rc888m33ip87k.apps.googleusercontent.com",
   "recaptchaSiteKey": ""
 }
