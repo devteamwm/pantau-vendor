@@ -4,17 +4,18 @@ import {
   CheckCircle2,
   FolderPlus,
   Layers,
-  LogOut,
-  Plus,
   RefreshCw,
   UserPlus,
   X,
 } from 'lucide-react';
 import { SignInScreen, StatusGateScreen } from './components/AuthGateScreens';
 import { ConfirmModal } from './components/ConfirmModal';
+import { AppLayout } from './components/layout/AppLayout';
 import { ProjectQuotesView } from './components/ProjectQuotesView';
 import { ApiError, procurementApi } from './lib/api';
 import { signInWithGoogle, signOutUser, subscribeToAuth } from './lib/firebase';
+import { CategoriesPage } from './pages/CategoriesPage';
+import { updateCategoryDummy } from './services/categoryDummy';
 import type {
   ActiveTab,
   BootstrapData,
@@ -351,7 +352,6 @@ export default function App() {
   if (!data) return null;
 
   const { userProfile, categories, projects, vendors, quotes } = data;
-  const isApprover = userProfile.role === 'approver';
   const activeProjects = projects.filter((project) => !project.archivedAt);
 
   const handleAddCategory = async (name: string) => {
@@ -375,6 +375,17 @@ export default function App() {
     if (selectedCategoryId === id) setSelectedCategoryId('all');
     pushToast('Kategori berhasil dihapus.');
     refreshAfterMutation();
+  };
+
+  const handleUpdateCategory = async (id: string, name: string) => {
+    const updated = await updateCategoryDummy(id, name);
+    applyBootstrapUpdate((current) => ({
+      ...current,
+      categories: current.categories.map((category) =>
+        category.id === id ? { ...category, name: updated.name } : category,
+      ),
+    }));
+    pushToast(`Kategori "${updated.name}" berhasil diperbarui.`);
   };
 
   const handleSaveProject = async (input: {
@@ -668,25 +679,25 @@ export default function App() {
     }));
     const archivedProject = projects.find((project) => project.id === projectId);
     if (archivedProject) {
-    setHistoryData((current) => {
-      if (!current) return current;
-      const projectQuotes = new Map(
-        [
-          ...current.quotes.filter((quote) => quote.projectId === projectId),
-          ...quotes.filter((quote) => quote.projectId === projectId),
-        ].map((quote) => [quote.id, quote]),
-      );
-      return {
-        projects: [
-          ...current.projects.filter((project) => project.id !== projectId),
-          { ...archivedProject, archivedAt: res.archivedAt, archivedBy: res.archivedBy },
-        ],
-        quotes: [
-          ...current.quotes.filter((quote) => quote.projectId !== projectId),
-          ...projectQuotes.values(),
-        ],
-      };
-    });
+      setHistoryData((current) => {
+        if (!current) return current;
+        const projectQuotes = new Map(
+          [
+            ...current.quotes.filter((quote) => quote.projectId === projectId),
+            ...quotes.filter((quote) => quote.projectId === projectId),
+          ].map((quote) => [quote.id, quote]),
+        );
+        return {
+          projects: [
+            ...current.projects.filter((project) => project.id !== projectId),
+            { ...archivedProject, archivedAt: res.archivedAt, archivedBy: res.archivedBy },
+          ],
+          quotes: [
+            ...current.quotes.filter((quote) => quote.projectId !== projectId),
+            ...projectQuotes.values(),
+          ],
+        };
+      });
     }
     pushToast('Proyek berhasil diarsipkan ke History.');
     refreshAfterMutation();
@@ -713,10 +724,10 @@ export default function App() {
     }));
     setHistoryData((current) => {
       if (!current) return current;
-      const quotes = current.quotes.filter(
+      const remainingQuotes = current.quotes.filter(
         (quote) => quote.projectId !== projectId || Boolean(quote.archivedAt),
       );
-      const projectStillHasHistory = quotes.some((quote) => quote.projectId === projectId);
+      const projectStillHasHistory = remainingQuotes.some((quote) => quote.projectId === projectId);
       return {
         projects: current.projects
           .map((project) =>
@@ -725,298 +736,268 @@ export default function App() {
               : project,
           )
           .filter((project) => project.id !== projectId || projectStillHasHistory),
-        quotes,
+        quotes: remainingQuotes,
       };
     });
     pushToast('Proyek dikembalikan ke daftar proyek aktif.', 'info');
     refreshAfterMutation();
   };
 
+  const tabButtonClass = (tab: ActiveTab) =>
+    `min-h-[38px] rounded-lg px-3.5 text-xs font-semibold transition-colors whitespace-nowrap sm:text-sm ${
+      activeTab === tab
+        ? 'bg-[#033367] text-white'
+        : 'text-[#272422]/75 hover:text-[#0a172e]'
+    }`;
+
+  const categoryChipClass = (categoryId: string) =>
+    `min-h-[36px] shrink-0 rounded-lg border px-3 text-xs font-semibold transition-colors whitespace-nowrap ${
+      selectedCategoryId === categoryId
+        ? 'border-[#033367] bg-[#033367]/8 text-[#033367]'
+        : 'border-[#d6dae2] bg-white text-[#272422]/75 hover:border-[#033367]/40 hover:text-[#0a172e]'
+    }`;
+
+  const actionButtonClass =
+    'inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg border border-[#d6dae2] bg-white px-3.5 text-xs font-semibold text-[#0a172e] transition-colors hover:border-[#033367]/40 hover:bg-[#f7f8fa] whitespace-nowrap';
+
   return (
-    <div className="min-h-screen bg-[#f7f8fa] text-[#272422]">
-      <header className="sticky top-0 z-30 border-b border-[#e6e8ec] bg-white">
-        <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-4 px-4 sm:gap-8 sm:px-6">
-          <a
-            href="#top"
-            onClick={(e) => {
-              e.preventDefault();
-              setActiveTab('projects');
-            }}
-            className="text-base font-bold tracking-tight text-[#033367] whitespace-nowrap shrink-0 sm:text-lg"
-          >
-            Pantau Vendor
-          </a>
-          
-          <div className="flex items-center gap-2.5 shrink-0">
-            <div className="hidden text-right sm:block">
-              <div className="max-w-[160px] truncate text-xs font-bold text-[#0a172e]">
-                {userProfile.name}
-              </div>
-              <div className="text-[11px] font-medium text-[#272422]/65">
-                {isApprover ? 'Approver' : 'Requester'}
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setDrawer({ type: 'quote' })}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#033367] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#0a172e] whitespace-nowrap shrink-0 sm:px-4 sm:text-sm"
-            >
-              <Plus className="h-4 w-4" />
-              <span>Penawaran</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => void handleSignOut()}
-              title="Keluar akun"
-              aria-label="Keluar akun"
-              className="inline-flex h-[38px] w-[38px] items-center justify-center rounded-lg border border-[#d6dae2] bg-white text-[#272422]/75 transition-colors hover:bg-[#f7f8fa] hover:text-[#0a172e] shrink-0"
-            >
-              <LogOut className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-[1200px] space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-[#0a172e] sm:text-2xl">
-              Ekspansi Klinik WM Center
-            </h1>
-            <p className="mt-1 text-sm text-[#272422]/70">
-              Pendataan vendor, perbandingan penawaran harga, dan persetujuan pengadaan cabang baru.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
-            <button
-              type="button"
-              onClick={() => setDrawer({ type: 'vendor' })}
-              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg border border-[#d6dae2] bg-white px-3.5 text-xs font-semibold text-[#0a172e] transition-colors hover:border-[#033367]/40 hover:bg-[#f7f8fa] whitespace-nowrap"
-            >
-              <UserPlus className="h-4 w-4 text-[#033367]" />
-              <span>+ Vendor</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setDrawer({ type: 'project' })}
-              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg border border-[#d6dae2] bg-white px-3.5 text-xs font-semibold text-[#0a172e] transition-colors hover:border-[#033367]/40 hover:bg-[#f7f8fa] whitespace-nowrap"
-            >
-              <FolderPlus className="h-4 w-4 text-[#033367]" />
-              <span>+ Proyek</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setDrawer({ type: 'category' })}
-              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg border border-[#d6dae2] bg-white px-3.5 text-xs font-semibold text-[#0a172e] transition-colors hover:border-[#033367]/40 hover:bg-[#f7f8fa] whitespace-nowrap"
-            >
-              <Layers className="h-4 w-4 text-[#033367]" />
-              <span>Kategori Vendor</span>
-            </button>
-            <button
-              type="button"
-              disabled={refreshing}
-              onClick={() => {
-                if (mutationRefreshTimer.current !== null) {
-                  clearTimeout(mutationRefreshTimer.current);
-                  mutationRefreshTimer.current = null;
-                }
-                void loadBootstrap(false, true);
-              }}
-              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg border border-[#d6dae2] bg-white px-3.5 text-xs font-semibold text-[#272422]/80 transition-colors hover:bg-[#f7f8fa] disabled:opacity-50 whitespace-nowrap"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
-              <span>{refreshing ? 'Memuat...' : 'Segarkan'}</span>
-            </button>
-          </div>
-        </div>
-
-        <section className="grid grid-cols-1 overflow-hidden rounded-xl border border-[#e6e8ec] bg-white sm:grid-cols-3 sm:divide-x sm:divide-[#e6e8ec] divide-y sm:divide-y-0">
-          <div className="px-5 py-4">
-            <div className="text-xs font-semibold tracking-wide text-[#272422]/60">
-              Vendor Terdaftar
-            </div>
-            <div className="mt-1.5 text-2xl font-bold text-[#0a172e] tabular-nums">
-              {kpis.vendorCount}
-            </div>
-            <div className="mt-1 text-xs text-[#272422]/60 tabular-nums">
-              {kpis.categoryCount} kategori pekerjaan
-            </div>
-          </div>
-
-          <div className="px-5 py-4">
-            <div className="text-xs font-semibold tracking-wide text-[#272422]/60">
-              Menunggu Penawaran
-            </div>
-            <div className="mt-1.5 text-2xl font-bold text-[#0a172e] tabular-nums">
-              {kpis.waitingPackageCount}
-            </div>
-            <div className="mt-1 text-xs text-[#272422]/60 tabular-nums">
-              paket · {kpis.waitingVendorCount} vendor belum mengirim harga
-            </div>
-          </div>
-
-          <div className="px-5 py-4">
-            <div className="text-xs font-semibold tracking-wide text-[#272422]/60">
-              Siap Ditinjau (Approval)
-            </div>
-            <div className="mt-1.5 text-2xl font-bold text-[#ef8423] tabular-nums">
-              {kpis.readyForReviewPackageCount}
-            </div>
-            <div className="mt-1 text-xs text-[#272422]/60 tabular-nums">
-              paket · {kpis.submittedQuoteCount} penawaran siap dinilai
-            </div>
-          </div>
-        </section>
-
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <div className="grid grid-cols-3 rounded-xl border border-[#e6e8ec] bg-white p-1 md:inline-flex">
-            <button
-              type="button"
-              onClick={() => setActiveTab('projects')}
-              className={`min-h-[38px] rounded-lg px-3.5 text-xs font-semibold transition-colors whitespace-nowrap sm:text-sm ${
-                activeTab === 'projects'
-                  ? 'bg-[#033367] text-white'
-                  : 'text-[#272422]/75 hover:text-[#0a172e]'
-              }`}
-            >
-              Per Proyek
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('vendors')}
-              className={`min-h-[38px] rounded-lg px-3.5 text-xs font-semibold transition-colors whitespace-nowrap sm:text-sm ${
-                activeTab === 'vendors'
-                  ? 'bg-[#033367] text-white'
-                  : 'text-[#272422]/75 hover:text-[#0a172e]'
-              }`}
-            >
-              Semua Vendor
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('history')}
-              className={`min-h-[38px] rounded-lg px-3.5 text-xs font-semibold transition-colors whitespace-nowrap tabular-nums sm:text-sm ${
-                activeTab === 'history'
-                  ? 'bg-[#033367] text-white'
-                  : 'text-[#272422]/75 hover:text-[#0a172e]'
-              }`}
-            >
-              History ({kpis.archivedProjectCount})
-            </button>
-          </div>
-
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
-            <button
-              type="button"
-              onClick={() => setSelectedCategoryId('all')}
-              className={`min-h-[36px] shrink-0 rounded-lg border px-3 text-xs font-semibold transition-colors whitespace-nowrap ${
-                selectedCategoryId === 'all'
-                  ? 'border-[#033367] bg-[#033367]/8 text-[#033367]'
-                  : 'border-[#d6dae2] bg-white text-[#272422]/75 hover:border-[#033367]/40 hover:text-[#0a172e]'
-              }`}
-            >
-              Semua
-            </button>
-            {categories.map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => setSelectedCategoryId(cat.id)}
-                className={`min-h-[36px] shrink-0 rounded-lg border px-3 text-xs font-semibold transition-colors whitespace-nowrap ${
-                  selectedCategoryId === cat.id
-                    ? 'border-[#033367] bg-[#033367]/8 text-[#033367]'
-                    : 'border-[#d6dae2] bg-white text-[#272422]/75 hover:border-[#033367]/40 hover:text-[#0a172e]'
-                }`}
-              >
-                {cat.name}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {activeTab === 'projects' && (
-          <ProjectQuotesView
-            role={userProfile.role}
-            projects={projects}
+    <>
+      <AppLayout
+        user={userProfile}
+        activeTab={activeTab}
+        onNavigate={setActiveTab}
+        onSignOut={() => void handleSignOut()}
+      >
+        {activeTab === 'categories' ? (
+          <CategoriesPage
             categories={categories}
             vendors={vendors}
-            quotes={quotes}
-            historyQuotes={historyData?.quotes ?? null}
-            historyLoading={historyLoading}
-            historyLoadError={historyLoadError}
-            archivedPackageProjectIds={data.archivedPackageProjectIds ?? []}
-            selectedCategoryId={selectedCategoryId}
-            onLoadHistoryData={requestHistoryData}
-            onAddProject={() => setDrawer({ type: 'project' })}
-            onEditProject={(project) => setDrawer({ type: 'project', project })}
-            onAddQuoteForProject={(projectId) =>
-              setDrawer({ type: 'quote', defaultProjectId: projectId })
-            }
-            onEditQuote={(quote) => setDrawer({ type: 'quote', quote })}
-            onDeleteQuote={handleDeleteQuote}
-            onApproveQuote={handleApproveQuote}
-            onCancelApproval={handleCancelApproval}
-            onArchivePackage={handleArchivePackage}
-            onArchiveVendorQuote={handleArchiveVendorQuote}
-            onUnarchiveVendorQuote={handleUnarchiveVendorQuote}
-            onArchiveProject={handleArchiveProject}
-            onUnarchiveProject={handleUnarchiveProject}
-            onRequestConfirm={setConfirmDialog}
+            onAdd={handleAddCategory}
+            onUpdate={handleUpdateCategory}
+            onDelete={handleDeleteCategory}
+            onNotify={pushToast}
           />
-        )}
+        ) : (
+          <div className="space-y-6">
+            <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+              <div>
+                <h1 className="text-xl font-bold tracking-tight text-[#0a172e] sm:text-2xl">
+                  Ekspansi Klinik WM Center
+                </h1>
+                <p className="mt-1 text-sm text-[#272422]/70">
+                  Pendataan vendor, perbandingan penawaran harga, dan persetujuan pengadaan cabang baru.
+                </p>
+              </div>
 
-        {activeTab === 'vendors' && (
-          <Suspense fallback={<ViewLoading label="Memuat daftar vendor..." />}>
-            <VendorsTableView
-              vendors={vendors}
-              categories={categories}
-              projects={projects}
-              quotes={quotes}
-              vendorHistorySummaries={data.vendorHistorySummaries}
-              selectedCategoryId={selectedCategoryId}
-              onAddVendor={() => setDrawer({ type: 'vendor' })}
-              onEditVendor={(vendor) => setDrawer({ type: 'vendor', vendor })}
-              onDeleteVendor={handleDeleteVendor}
-              onRequestConfirm={setConfirmDialog}
-            />
-          </Suspense>
-        )}
+              <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+                <button
+                  type="button"
+                  onClick={() => setDrawer({ type: 'vendor' })}
+                  className={actionButtonClass}
+                >
+                  <UserPlus className="h-4 w-4 text-[#033367]" />
+                  <span>+ Vendor</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDrawer({ type: 'project' })}
+                  className={actionButtonClass}
+                >
+                  <FolderPlus className="h-4 w-4 text-[#033367]" />
+                  <span>+ Proyek</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDrawer({ type: 'quote' })}
+                  className={actionButtonClass}
+                >
+                  <Layers className="h-4 w-4 text-[#033367]" />
+                  <span>+ Penawaran</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={refreshing}
+                  onClick={() => {
+                    if (mutationRefreshTimer.current !== null) {
+                      clearTimeout(mutationRefreshTimer.current);
+                      mutationRefreshTimer.current = null;
+                    }
+                    void loadBootstrap(false, true);
+                  }}
+                  className={`${actionButtonClass} disabled:opacity-50`}
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+                  <span>{refreshing ? 'Memuat...' : 'Segarkan'}</span>
+                </button>
+              </div>
+            </div>
 
-        {activeTab === 'history' &&
-          (historyLoading ? (
-            <div className="rounded-xl border border-[#e6e8ec] bg-white px-6 py-10 text-center text-sm text-[#272422]/70">
-              Memuat riwayat arsip...
+            <section className="grid grid-cols-1 overflow-hidden rounded-xl border border-[#e6e8ec] bg-white sm:grid-cols-3 sm:divide-x sm:divide-[#e6e8ec] divide-y sm:divide-y-0">
+              <div className="px-5 py-4">
+                <div className="text-xs font-semibold tracking-wide text-[#272422]/60">
+                  Vendor Terdaftar
+                </div>
+                <div className="mt-1.5 text-2xl font-bold text-[#0a172e] tabular-nums">
+                  {kpis.vendorCount}
+                </div>
+                <div className="mt-1 text-xs text-[#272422]/60 tabular-nums">
+                  {kpis.categoryCount} kategori pekerjaan
+                </div>
+              </div>
+
+              <div className="px-5 py-4">
+                <div className="text-xs font-semibold tracking-wide text-[#272422]/60">
+                  Menunggu Penawaran
+                </div>
+                <div className="mt-1.5 text-2xl font-bold text-[#0a172e] tabular-nums">
+                  {kpis.waitingPackageCount}
+                </div>
+                <div className="mt-1 text-xs text-[#272422]/60 tabular-nums">
+                  paket · {kpis.waitingVendorCount} vendor belum mengirim harga
+                </div>
+              </div>
+
+              <div className="px-5 py-4">
+                <div className="text-xs font-semibold tracking-wide text-[#272422]/60">
+                  Siap Ditinjau (Approval)
+                </div>
+                <div className="mt-1.5 text-2xl font-bold text-[#ef8423] tabular-nums">
+                  {kpis.readyForReviewPackageCount}
+                </div>
+                <div className="mt-1 text-xs text-[#272422]/60 tabular-nums">
+                  paket · {kpis.submittedQuoteCount} penawaran siap dinilai
+                </div>
+              </div>
+            </section>
+
+            <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+              <div className="grid grid-cols-3 rounded-xl border border-[#e6e8ec] bg-white p-1 md:inline-flex">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('projects')}
+                  className={tabButtonClass('projects')}
+                >
+                  Per Proyek
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('vendors')}
+                  className={tabButtonClass('vendors')}
+                >
+                  Semua Vendor
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('history')}
+                  className={`${tabButtonClass('history')} tabular-nums`}
+                >
+                  History ({kpis.archivedProjectCount})
+                </button>
+              </div>
+
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
+                <button
+                  type="button"
+                  onClick={() => setSelectedCategoryId('all')}
+                  className={categoryChipClass('all')}
+                >
+                  Semua
+                </button>
+                {categories.map((cat) => (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => setSelectedCategoryId(cat.id)}
+                    className={categoryChipClass(cat.id)}
+                  >
+                    {cat.name}
+                  </button>
+                ))}
+              </div>
             </div>
-          ) : historyLoadError ? (
-            <div className="rounded-xl border border-red-200 bg-white px-6 py-8 text-center">
-              <p role="alert" className="text-sm text-red-700">{historyLoadError}</p>
-              <button
-                type="button"
-                onClick={() => setHistoryLoadError(null)}
-                className="mt-3 min-h-[40px] rounded-lg bg-[#033367] px-4 text-sm font-semibold text-white hover:bg-[#0a172e]"
-              >
-                Coba Lagi
-              </button>
-            </div>
-          ) : historyData ? (
-            <Suspense fallback={<ViewLoading label="Menyiapkan riwayat..." />}>
-              <HistoryArchiveView
+
+            {activeTab === 'projects' && (
+              <ProjectQuotesView
                 role={userProfile.role}
-                projects={historyData.projects}
+                projects={projects}
                 categories={categories}
                 vendors={vendors}
-                quotes={historyData.quotes}
+                quotes={quotes}
+                historyQuotes={historyData?.quotes ?? null}
+                historyLoading={historyLoading}
+                historyLoadError={historyLoadError}
+                archivedPackageProjectIds={data.archivedPackageProjectIds ?? []}
                 selectedCategoryId={selectedCategoryId}
-                onUnarchivePackage={handleUnarchivePackage}
+                onLoadHistoryData={requestHistoryData}
+                onAddProject={() => setDrawer({ type: 'project' })}
+                onEditProject={(project) => setDrawer({ type: 'project', project })}
+                onAddQuoteForProject={(projectId) =>
+                  setDrawer({ type: 'quote', defaultProjectId: projectId })
+                }
+                onEditQuote={(quote) => setDrawer({ type: 'quote', quote })}
+                onDeleteQuote={handleDeleteQuote}
+                onApproveQuote={handleApproveQuote}
+                onCancelApproval={handleCancelApproval}
+                onArchivePackage={handleArchivePackage}
+                onArchiveVendorQuote={handleArchiveVendorQuote}
+                onUnarchiveVendorQuote={handleUnarchiveVendorQuote}
+                onArchiveProject={handleArchiveProject}
                 onUnarchiveProject={handleUnarchiveProject}
                 onRequestConfirm={setConfirmDialog}
               />
-            </Suspense>
-          ) : null)}
-      </main>
+            )}
+
+            {activeTab === 'vendors' && (
+              <Suspense fallback={<ViewLoading label="Memuat daftar vendor..." />}>
+                <VendorsTableView
+                  vendors={vendors}
+                  categories={categories}
+                  projects={projects}
+                  quotes={quotes}
+                  vendorHistorySummaries={data.vendorHistorySummaries}
+                  selectedCategoryId={selectedCategoryId}
+                  onAddVendor={() => setDrawer({ type: 'vendor' })}
+                  onEditVendor={(vendor) => setDrawer({ type: 'vendor', vendor })}
+                  onDeleteVendor={handleDeleteVendor}
+                  onRequestConfirm={setConfirmDialog}
+                />
+              </Suspense>
+            )}
+
+            {activeTab === 'history' &&
+              (historyLoading ? (
+                <div className="rounded-xl border border-[#e6e8ec] bg-white px-6 py-10 text-center text-sm text-[#272422]/70">
+                  Memuat riwayat arsip...
+                </div>
+              ) : historyLoadError ? (
+                <div className="rounded-xl border border-red-200 bg-white px-6 py-8 text-center">
+                  <p role="alert" className="text-sm text-red-700">{historyLoadError}</p>
+                  <button
+                    type="button"
+                    onClick={() => setHistoryLoadError(null)}
+                    className="mt-3 min-h-[40px] rounded-lg bg-[#033367] px-4 text-sm font-semibold text-white hover:bg-[#0a172e]"
+                  >
+                    Coba Lagi
+                  </button>
+                </div>
+              ) : historyData ? (
+                <Suspense fallback={<ViewLoading label="Menyiapkan riwayat..." />}>
+                  <HistoryArchiveView
+                    role={userProfile.role}
+                    projects={historyData.projects}
+                    categories={categories}
+                    vendors={vendors}
+                    quotes={historyData.quotes}
+                    selectedCategoryId={selectedCategoryId}
+                    onUnarchivePackage={handleUnarchivePackage}
+                    onUnarchiveProject={handleUnarchiveProject}
+                    onRequestConfirm={setConfirmDialog}
+                  />
+                </Suspense>
+              ) : null)}
+          </div>
+        )}
+      </AppLayout>
 
       {drawer.type !== 'closed' && (
         <Suspense fallback={<DrawerLoading />}>
@@ -1072,7 +1053,7 @@ export default function App() {
           ))}
         </div>
       )}
-    </div>
+    </>
   );
 }
 

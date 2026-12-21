@@ -1,0 +1,65 @@
+import type { FormEvent, ReactNode } from 'react';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Separator } from '@/components/ui/separator';
+
+interface FormDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  onSubmit: () => void;
+  submitting?: boolean;
+  submitLabel?: string;
+  children: ReactNode;
+}
+
+export function FormDialog({
+  open,
+  onOpenChange,
+  title,
+  onSubmit,
+  submitting = false,
+  submitLabel = 'Simpan',
+  children,
+}: FormDialogProps) {
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    onSubmit();
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="gap-5 sm:max-w-xl">
+        <DialogHeader className="text-center sm:text-center">
+          <DialogTitle className="text-xl font-bold">{title}</DialogTitle>
+          <DialogDescription className="sr-only">{title}</DialogDescription>
+        </DialogHeader>
+        <Separator />
+        <form onSubmit={handleSubmit} className="grid gap-5">
+          <div className="grid gap-2">{children}</div>
+          <Separator />
+          <div className="grid grid-cols-2 gap-4">
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={submitting}
+              onClick={() => onOpenChange(false)}
+              className="h-11"
+            >
+              Batal
+            </Button>
+            <Button type="submit" disabled={submitting} className="h-11">
+              {submitting ? 'Menyimpan...' : submitLabel}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

@@ -12,6 +12,10 @@ export interface Category {
   createdAt: string;
 }
 
+export interface CategorySummary extends Category {
+  vendorCount: number;
+}
+
 export interface Project {
   id: string;
   name: string;
@@ -54,6 +58,12 @@ export interface Quote {
   createdBy: string;
 }
 
+export interface VendorHistorySummary {
+  vendorId: string;
+  approvedProjectIds: string[];
+  archivedUnchosenCount: number;
+}
+
 export interface BootstrapData {
   userProfile: UserProfile;
   categories: Category[];
@@ -63,12 +73,6 @@ export interface BootstrapData {
   archivedProjectCount?: number;
   archivedPackageProjectIds?: string[];
   vendorHistorySummaries?: VendorHistorySummary[];
-}
-
-export interface VendorHistorySummary {
-  vendorId: string;
-  approvedProjectIds: string[];
-  archivedUnchosenCount: number;
 }
 
 export interface HistoryData {
