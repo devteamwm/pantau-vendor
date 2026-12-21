@@ -76,7 +76,7 @@ export interface HistoryData {
   quotes: Quote[];
 }
 
-export type ActiveTab = 'projects' | 'vendors' | 'history';
+export type ActiveTab = 'projects' | 'vendors' | 'categories' | 'history';
 
 export type DrawerState =
   | { type: 'closed' }

@@ -1,7 +1,10 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource-variable/montserrat";
+
+@custom-variant dark (&:is(.dark *));
 
 @theme {
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --color-navy: #033367;
   --color-midnight: #0a172e;
   --color-orange: #ef8423;
@@ -12,17 +15,67 @@
   --ok-row: #eaf6ef;
 }
 
+:root {
+  --radius: 0.5rem;
+  --background: #f3f6fa;
+  --foreground: #000000;
+  --card: #ffffff;
+  --card-foreground: #000000;
+  --popover: #ffffff;
+  --popover-foreground: #000000;
+  --primary: #0d214f;
+  --primary-foreground: #ffffff;
+  --secondary: #d9d9d9;
+  --secondary-foreground: #000000;
+  --muted: #f6f6f6;
+  --muted-foreground: #6b7280;
+  --accent: #f6f6f6;
+  --accent-foreground: #0d214f;
+  --destructive: #b65147;
+  --border: #d9d9d9;
+  --input: #d9d9d9;
+  --ring: #0d214f;
+  --urgency-high: #3d0603;
+  --urgency-medium: #7f0407;
+  --urgency-low: #b65147;
+}
+
+@theme inline {
+  --font-sans: "Montserrat Variable", ui-sans-serif, system-ui, sans-serif;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-urgency-high: var(--urgency-high);
+  --color-urgency-medium: var(--urgency-medium);
+  --color-urgency-low: var(--urgency-low);
+}
+
 @layer base {
-  html,
-  body {
-    font-family: var(--font-sans);
-    background-color: #ffffff;
-    color: #272422;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
+  * {
+    @apply border-border outline-ring/50;
   }
 
-  .tabular-nums {
-    font-variant-numeric: tabular-nums;
+  html,
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
   }
 }
