@@ -9,8 +9,7 @@ import {
 } from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
-
-type ConfirmTone = 'danger' | 'primary';
+import type { ConfirmTone } from '@/types/confirm';
 
 interface ToneStyle {
   icon: LucideIcon;
@@ -20,6 +19,7 @@ interface ToneStyle {
 
 const TONE_STYLES: Record<ConfirmTone, ToneStyle> = {
   danger: { icon: TriangleAlert, iconClass: 'text-destructive', buttonVariant: 'destructive' },
+  warning: { icon: TriangleAlert, iconClass: 'text-primary', buttonVariant: 'default' },
   primary: { icon: CircleCheck, iconClass: 'text-primary', buttonVariant: 'default' },
 };
 

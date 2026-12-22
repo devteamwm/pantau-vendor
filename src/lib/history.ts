@@ -1,6 +1,7 @@
 import { ALL_FILTER_VALUE, type FilterOption } from '@/config/filters';
 import { groupBy } from '@/lib/collections';
 import { toDateKey } from '@/lib/dates';
+import { compareQuotes } from '@/lib/quotes';
 import { formatActor } from '@/lib/user';
 import type {
   HistoryFilters,
@@ -15,16 +16,6 @@ import type { Category, HistoryData, Project, Quote, Vendor } from '@/types/proc
 
 export function packageKey(projectId: string, categoryId: string): string {
   return `${projectId}:${categoryId}`;
-}
-
-function compareQuotes(a: Quote, b: Quote): number {
-  const aApproved = a.status === 'approved';
-  const bApproved = b.status === 'approved';
-  if (aApproved !== bApproved) return aApproved ? -1 : 1;
-  if (a.amount !== null && b.amount !== null) return a.amount - b.amount;
-  if (a.amount !== null) return -1;
-  if (b.amount !== null) return 1;
-  return a.createdAt.localeCompare(b.createdAt);
 }
 
 function byArchivedDesc(a: string | null, b: string | null): number {
@@ -147,11 +138,11 @@ export function buildProjectFilterOptions(packages: HistoryPackage[]): FilterOpt
   return [{ value: ALL_FILTER_VALUE, label: 'Semua proyek' }, ...projectOptions];
 }
 
-function sortTimeline(events: TimelineEvent[]): TimelineEvent[] {
+export function sortTimeline(events: TimelineEvent[]): TimelineEvent[] {
   return [...events].sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
 }
 
-function quoteEvents(quotes: Quote[], vendorMap: Map<string, Vendor>): TimelineEvent[] {
+export function quoteEvents(quotes: Quote[], vendorMap: Map<string, Vendor>): TimelineEvent[] {
   return quotes.flatMap((quote) => {
     const vendorName = vendorMap.get(quote.vendorId)?.name ?? 'Vendor';
     const events: TimelineEvent[] = [
@@ -186,7 +177,7 @@ function packageArchiveEvents(pkg: HistoryPackage): TimelineEvent[] {
   ];
 }
 
-function projectArchiveEvents(project: Project | null): TimelineEvent[] {
+export function projectArchiveEvents(project: Project | null): TimelineEvent[] {
   if (!project?.archivedAt) return [];
   return [
     {
