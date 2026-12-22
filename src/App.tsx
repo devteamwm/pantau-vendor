@@ -15,9 +15,11 @@ import { ProjectQuotesView } from './components/ProjectQuotesView';
 import { ApiError, procurementApi } from './lib/api';
 import { signInWithGoogle, signOutUser, subscribeToAuth } from './lib/firebase';
 import { CategoriesPage } from './pages/CategoriesPage';
+import { HistoryPage } from './pages/HistoryPage';
 import { VendorDetailPage } from './pages/VendorDetailPage';
 import { VendorsPage } from './pages/VendorsPage';
 import { updateCategoryDummy } from './services/categoryDummy';
+import type { HistoryDetailTarget } from './types/history';
 import type { HeaderCrumb } from './types/layout';
 import type {
   ActiveTab,
@@ -25,14 +27,12 @@ import type {
   ConfirmDialogState,
   DrawerState,
   HistoryData,
+  Quote,
   ToastMessage,
 } from './types/procurement';
 
 const Drawers = lazy(() =>
   import('./components/Drawers').then((module) => ({ default: module.Drawers })),
-);
-const HistoryArchiveView = lazy(() =>
-  import('./components/HistoryArchiveView').then((module) => ({ default: module.HistoryArchiveView })),
 );
 
 type AuthGatePhase =
@@ -70,6 +70,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('projects');
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('all');
   const [selectedVendorId, setSelectedVendorId] = useState<string | null>(null);
+  const [historyDetail, setHistoryDetail] = useState<HistoryDetailTarget | null>(null);
   const [drawer, setDrawer] = useState<DrawerState>({ type: 'closed' });
   const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -246,6 +247,8 @@ export default function App() {
     setData(null);
     setHistoryData(null);
     setHistoryLoadError(null);
+    setHistoryDetail(null);
+    setSelectedVendorId(null);
     setDrawer({ type: 'closed' });
     setConfirmDialog(null);
     setGatePhase('signed_out');
@@ -260,7 +263,6 @@ export default function App() {
         waitingVendorCount: 0,
         readyForReviewPackageCount: 0,
         submittedQuoteCount: 0,
-        archivedProjectCount: 0,
       };
     }
 
@@ -296,13 +298,6 @@ export default function App() {
       }
     });
 
-    const archivedProjectCount =
-      data.archivedProjectCount ??
-      new Set([
-        ...data.projects.filter((project) => Boolean(project.archivedAt)).map((project) => project.id),
-        ...data.quotes.filter((q) => Boolean(q.archivedAt)).map((q) => q.projectId),
-      ]).size;
-
     return {
       vendorCount: data.vendors.length,
       categoryCount: data.categories.length,
@@ -310,7 +305,6 @@ export default function App() {
       waitingVendorCount: waitingQuotes.length,
       readyForReviewPackageCount,
       submittedQuoteCount,
-      archivedProjectCount,
     };
   }, [data]);
 
@@ -360,12 +354,18 @@ export default function App() {
   const handleNavigate = (tab: ActiveTab) => {
     setActiveTab(tab);
     setSelectedVendorId(null);
+    setHistoryDetail(null);
   };
 
-  const breadcrumbs: HeaderCrumb[] | undefined =
-    activeTab === 'vendors' && selectedVendor
-      ? [{ label: 'Vendor', onClick: () => setSelectedVendorId(null) }, { label: 'Detail Vendor' }]
-      : undefined;
+  const resolveBreadcrumbs = (): HeaderCrumb[] | undefined => {
+    if (activeTab === 'vendors' && selectedVendor) {
+      return [{ label: 'Vendor', onClick: () => setSelectedVendorId(null) }, { label: 'Detail Vendor' }];
+    }
+    if (activeTab === 'history' && historyDetail) {
+      return [{ label: 'History', onClick: () => setHistoryDetail(null) }, { label: 'Detail History' }];
+    }
+    return undefined;
+  };
 
   const handleCreateCategory = async (name: string) => {
     const res = await procurementApi.addCategory(name);
@@ -657,6 +657,28 @@ export default function App() {
 
   const handleUnarchivePackage = async (projectId: string, categoryId: string) => {
     await procurementApi.unarchivePackage(projectId, categoryId);
+    const restoredQuotes: Quote[] = (historyData?.quotes ?? [])
+      .filter((quote) => quote.projectId === projectId && quote.categoryId === categoryId)
+      .map((quote) => ({ ...quote, archivedAt: null, archivedBy: null }));
+    const restoredIds = new Set(restoredQuotes.map((quote) => quote.id));
+    applyBootstrapUpdate((current) => ({
+      ...current,
+      quotes: [
+        ...current.quotes.filter((quote) => !restoredIds.has(quote.id)),
+        ...restoredQuotes,
+      ],
+    }));
+    setHistoryData((current) => {
+      if (!current) return current;
+      const remainingQuotes = current.quotes.filter((quote) => !restoredIds.has(quote.id));
+      const projectIdsWithHistory = new Set(remainingQuotes.map((quote) => quote.projectId));
+      return {
+        projects: current.projects.filter(
+          (project) => project.archivedAt || projectIdsWithHistory.has(project.id),
+        ),
+        quotes: remainingQuotes,
+      };
+    });
     pushToast('Paket dikembalikan ke daftar proyek aktif.', 'info');
     refreshAfterMutation();
   };
@@ -761,13 +783,6 @@ export default function App() {
     refreshAfterMutation();
   };
 
-  const tabButtonClass = (tab: ActiveTab) =>
-    `min-h-[38px] rounded-lg px-3.5 text-xs font-semibold transition-colors whitespace-nowrap sm:text-sm ${
-      activeTab === tab
-        ? 'bg-[#033367] text-white'
-        : 'text-[#272422]/75 hover:text-[#0a172e]'
-    }`;
-
   const categoryChipClass = (categoryId: string) =>
     `min-h-[36px] shrink-0 rounded-lg border px-3 text-xs font-semibold transition-colors whitespace-nowrap ${
       selectedCategoryId === categoryId
@@ -783,7 +798,7 @@ export default function App() {
       <AppLayout
         user={userProfile}
         activeTab={activeTab}
-        breadcrumbs={breadcrumbs}
+        breadcrumbs={resolveBreadcrumbs()}
         onNavigate={handleNavigate}
         onSignOut={() => void handleSignOut()}
       >
@@ -828,7 +843,26 @@ export default function App() {
             />
           ))}
 
-        {(activeTab === 'projects' || activeTab === 'history') && (
+        {activeTab === 'history' && (
+          <HistoryPage
+            role={userProfile.role}
+            history={historyData}
+            loading={historyLoading}
+            error={historyLoadError}
+            categories={categories}
+            vendors={vendors}
+            detail={historyDetail}
+            onOpenDetail={setHistoryDetail}
+            onCloseDetail={() => setHistoryDetail(null)}
+            onRetry={requestHistoryData}
+            onRestoreProject={handleUnarchiveProject}
+            onRestorePackage={handleUnarchivePackage}
+            onOpenActiveProjects={() => handleNavigate('projects')}
+            onNotify={pushToast}
+          />
+        )}
+
+        {activeTab === 'projects' && (
           <div className="space-y-6">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
               <div>
@@ -921,107 +955,54 @@ export default function App() {
               </div>
             </section>
 
-            <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-              <div className="grid grid-cols-2 rounded-xl border border-[#e6e8ec] bg-white p-1 md:inline-flex">
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+              <button
+                type="button"
+                onClick={() => setSelectedCategoryId('all')}
+                className={categoryChipClass('all')}
+              >
+                Semua
+              </button>
+              {categories.map((cat) => (
                 <button
+                  key={cat.id}
                   type="button"
-                  onClick={() => setActiveTab('projects')}
-                  className={tabButtonClass('projects')}
+                  onClick={() => setSelectedCategoryId(cat.id)}
+                  className={categoryChipClass(cat.id)}
                 >
-                  Per Proyek
+                  {cat.name}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('history')}
-                  className={`${tabButtonClass('history')} tabular-nums`}
-                >
-                  History ({kpis.archivedProjectCount})
-                </button>
-              </div>
-
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
-                <button
-                  type="button"
-                  onClick={() => setSelectedCategoryId('all')}
-                  className={categoryChipClass('all')}
-                >
-                  Semua
-                </button>
-                {categories.map((cat) => (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => setSelectedCategoryId(cat.id)}
-                    className={categoryChipClass(cat.id)}
-                  >
-                    {cat.name}
-                  </button>
-                ))}
-              </div>
+              ))}
             </div>
 
-            {activeTab === 'projects' && (
-              <ProjectQuotesView
-                role={userProfile.role}
-                projects={projects}
-                categories={categories}
-                vendors={vendors}
-                quotes={quotes}
-                historyQuotes={historyData?.quotes ?? null}
-                historyLoading={historyLoading}
-                historyLoadError={historyLoadError}
-                archivedPackageProjectIds={data.archivedPackageProjectIds ?? []}
-                selectedCategoryId={selectedCategoryId}
-                onLoadHistoryData={requestHistoryData}
-                onAddProject={() => setDrawer({ type: 'project' })}
-                onEditProject={(project) => setDrawer({ type: 'project', project })}
-                onAddQuoteForProject={(projectId) =>
-                  setDrawer({ type: 'quote', defaultProjectId: projectId })
-                }
-                onEditQuote={(quote) => setDrawer({ type: 'quote', quote })}
-                onDeleteQuote={handleDeleteQuote}
-                onApproveQuote={handleApproveQuote}
-                onCancelApproval={handleCancelApproval}
-                onArchivePackage={handleArchivePackage}
-                onArchiveVendorQuote={handleArchiveVendorQuote}
-                onUnarchiveVendorQuote={handleUnarchiveVendorQuote}
-                onArchiveProject={handleArchiveProject}
-                onUnarchiveProject={handleUnarchiveProject}
-                onRequestConfirm={setConfirmDialog}
-              />
-            )}
-
-            {activeTab === 'history' &&
-              (historyLoading ? (
-                <div className="rounded-xl border border-[#e6e8ec] bg-white px-6 py-10 text-center text-sm text-[#272422]/70">
-                  Memuat riwayat arsip...
-                </div>
-              ) : historyLoadError ? (
-                <div className="rounded-xl border border-red-200 bg-white px-6 py-8 text-center">
-                  <p role="alert" className="text-sm text-red-700">{historyLoadError}</p>
-                  <button
-                    type="button"
-                    onClick={() => setHistoryLoadError(null)}
-                    className="mt-3 min-h-[40px] rounded-lg bg-[#033367] px-4 text-sm font-semibold text-white hover:bg-[#0a172e]"
-                  >
-                    Coba Lagi
-                  </button>
-                </div>
-              ) : historyData ? (
-                <Suspense fallback={<ViewLoading label="Menyiapkan riwayat..." />}>
-                  <HistoryArchiveView
-                    role={userProfile.role}
-                    projects={historyData.projects}
-                    categories={categories}
-                    vendors={vendors}
-                    quotes={historyData.quotes}
-                    selectedCategoryId={selectedCategoryId}
-                    onUnarchivePackage={handleUnarchivePackage}
-                    onUnarchiveProject={handleUnarchiveProject}
-                    onRequestConfirm={setConfirmDialog}
-                  />
-                </Suspense>
-              ) : null)}
+            <ProjectQuotesView
+              role={userProfile.role}
+              projects={projects}
+              categories={categories}
+              vendors={vendors}
+              quotes={quotes}
+              historyQuotes={historyData?.quotes ?? null}
+              historyLoading={historyLoading}
+              historyLoadError={historyLoadError}
+              archivedPackageProjectIds={data.archivedPackageProjectIds ?? []}
+              selectedCategoryId={selectedCategoryId}
+              onLoadHistoryData={requestHistoryData}
+              onAddProject={() => setDrawer({ type: 'project' })}
+              onEditProject={(project) => setDrawer({ type: 'project', project })}
+              onAddQuoteForProject={(projectId) =>
+                setDrawer({ type: 'quote', defaultProjectId: projectId })
+              }
+              onEditQuote={(quote) => setDrawer({ type: 'quote', quote })}
+              onDeleteQuote={handleDeleteQuote}
+              onApproveQuote={handleApproveQuote}
+              onCancelApproval={handleCancelApproval}
+              onArchivePackage={handleArchivePackage}
+              onArchiveVendorQuote={handleArchiveVendorQuote}
+              onUnarchiveVendorQuote={handleUnarchiveVendorQuote}
+              onArchiveProject={handleArchiveProject}
+              onUnarchiveProject={handleUnarchiveProject}
+              onRequestConfirm={setConfirmDialog}
+            />
           </div>
         )}
       </AppLayout>
@@ -1081,14 +1062,6 @@ export default function App() {
         </div>
       )}
     </>
-  );
-}
-
-function ViewLoading({ label }: { label: string }) {
-  return (
-    <div role="status" className="rounded-xl border border-[#e6e8ec] bg-white px-6 py-10 text-center text-sm text-[#272422]/70">
-      {label}
-    </div>
   );
 }
 

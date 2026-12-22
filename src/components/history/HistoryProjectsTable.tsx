@@ -1,0 +1,82 @@
+import { TABLE_HEAD_CLASS } from '@/components/shared/tableStyles';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { formatNumericDateId } from '@/lib/formatters';
+import { formatActor } from '@/lib/user';
+import { cn } from '@/lib/utils';
+import type { HistoryProject } from '@/types/history';
+import { HistoryRowActions } from './HistoryRowActions';
+import { HistoryStatusBadge } from './HistoryStatusBadge';
+
+const COLUMNS = ['Proyek', 'Paket', 'Disetujui', 'Status', 'Diarsipkan', 'Oleh'];
+const COLUMN_COUNT = COLUMNS.length + 1;
+
+interface HistoryProjectsTableProps {
+  items: HistoryProject[];
+  emptyMessage: string;
+  canRestore: boolean;
+  onView: (item: HistoryProject) => void;
+  onRestore: (item: HistoryProject) => void;
+}
+
+export function HistoryProjectsTable({
+  items,
+  emptyMessage,
+  canRestore,
+  onView,
+  onRestore,
+}: HistoryProjectsTableProps) {
+  return (
+    <Table>
+      <TableHeader className="bg-muted">
+        <TableRow>
+          {COLUMNS.map((column) => (
+            <TableHead key={column} className={TABLE_HEAD_CLASS}>
+              {column}
+            </TableHead>
+          ))}
+          <TableHead className={cn(TABLE_HEAD_CLASS, 'w-44')}>Aksi</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {items.length === 0 ? (
+          <TableRow>
+            <TableCell
+              colSpan={COLUMN_COUNT}
+              className="h-24 text-center text-sm text-muted-foreground"
+            >
+              {emptyMessage}
+            </TableCell>
+          </TableRow>
+        ) : (
+          items.map((item) => (
+            <TableRow key={item.project.id}>
+              <TableCell className="px-4 py-3 text-xs font-semibold">{item.project.name}</TableCell>
+              <TableCell className="px-4 text-xs tabular-nums">{item.packages.length} paket</TableCell>
+              <TableCell className="px-4 text-xs tabular-nums">{item.approvedCount} paket</TableCell>
+              <TableCell className="px-4">
+                <HistoryStatusBadge status={item.status} />
+              </TableCell>
+              <TableCell className="px-4 text-xs tabular-nums">
+                {formatNumericDateId(item.project.archivedAt)}
+              </TableCell>
+              <TableCell className="px-4 text-xs">{formatActor(item.project.archivedBy)}</TableCell>
+              <TableCell className="px-4">
+                <HistoryRowActions
+                  onView={() => onView(item)}
+                  onRestore={canRestore ? () => onRestore(item) : undefined}
+                />
+              </TableCell>
+            </TableRow>
+          ))
+        )}
+      </TableBody>
+    </Table>
+  );
+}

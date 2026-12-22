@@ -13,3 +13,8 @@ export function getInitials(name: string): string {
     .map((part) => part[0]?.toUpperCase() ?? '')
     .join('');
 }
+
+export function formatActor(email: string | null | undefined): string {
+  const name = email?.split('@')[0]?.trim();
+  return name || '—';
+}

@@ -1,4 +1,4 @@
-import { TriangleAlert } from 'lucide-react';
+import { CircleCheck, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -8,6 +8,20 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
+import { cn } from '@/lib/utils';
+
+type ConfirmTone = 'danger' | 'primary';
+
+interface ToneStyle {
+  icon: LucideIcon;
+  iconClass: string;
+  buttonVariant: 'destructive' | 'default';
+}
+
+const TONE_STYLES: Record<ConfirmTone, ToneStyle> = {
+  danger: { icon: TriangleAlert, iconClass: 'text-destructive', buttonVariant: 'destructive' },
+  primary: { icon: CircleCheck, iconClass: 'text-primary', buttonVariant: 'default' },
+};
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -17,6 +31,7 @@ interface ConfirmDialogProps {
   confirmLabel: string;
   onConfirm: () => void;
   submitting?: boolean;
+  tone?: ConfirmTone;
 }
 
 export function ConfirmDialog({
@@ -27,12 +42,15 @@ export function ConfirmDialog({
   confirmLabel,
   onConfirm,
   submitting = false,
+  tone = 'danger',
 }: ConfirmDialogProps) {
+  const { icon: Icon, iconClass, buttonVariant } = TONE_STYLES[tone];
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="gap-5 sm:max-w-xl">
         <DialogHeader className="items-center text-center sm:text-center">
-          <TriangleAlert className="size-14 text-destructive" strokeWidth={1.5} />
+          <Icon className={cn('size-14', iconClass)} strokeWidth={1.5} />
           <DialogTitle className="text-xl font-bold">{title}</DialogTitle>
           <DialogDescription className="text-foreground">{description}</DialogDescription>
         </DialogHeader>
@@ -49,7 +67,7 @@ export function ConfirmDialog({
           </Button>
           <Button
             type="button"
-            variant="destructive"
+            variant={buttonVariant}
             disabled={submitting}
             onClick={onConfirm}
             className="h-11"
