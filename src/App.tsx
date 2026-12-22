@@ -15,7 +15,10 @@ import { ProjectQuotesView } from './components/ProjectQuotesView';
 import { ApiError, procurementApi } from './lib/api';
 import { signInWithGoogle, signOutUser, subscribeToAuth } from './lib/firebase';
 import { CategoriesPage } from './pages/CategoriesPage';
+import { VendorDetailPage } from './pages/VendorDetailPage';
+import { VendorsPage } from './pages/VendorsPage';
 import { updateCategoryDummy } from './services/categoryDummy';
+import type { HeaderCrumb } from './types/layout';
 import type {
   ActiveTab,
   BootstrapData,
@@ -30,9 +33,6 @@ const Drawers = lazy(() =>
 );
 const HistoryArchiveView = lazy(() =>
   import('./components/HistoryArchiveView').then((module) => ({ default: module.HistoryArchiveView })),
-);
-const VendorsTableView = lazy(() =>
-  import('./components/VendorsTableView').then((module) => ({ default: module.VendorsTableView })),
 );
 
 type AuthGatePhase =
@@ -69,6 +69,7 @@ export default function App() {
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('projects');
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('all');
+  const [selectedVendorId, setSelectedVendorId] = useState<string | null>(null);
   const [drawer, setDrawer] = useState<DrawerState>({ type: 'closed' });
   const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -354,7 +355,19 @@ export default function App() {
   const { userProfile, categories, projects, vendors, quotes } = data;
   const activeProjects = projects.filter((project) => !project.archivedAt);
 
-  const handleAddCategory = async (name: string) => {
+  const selectedVendor = vendors.find((vendor) => vendor.id === selectedVendorId) ?? null;
+
+  const handleNavigate = (tab: ActiveTab) => {
+    setActiveTab(tab);
+    setSelectedVendorId(null);
+  };
+
+  const breadcrumbs: HeaderCrumb[] | undefined =
+    activeTab === 'vendors' && selectedVendor
+      ? [{ label: 'Vendor', onClick: () => setSelectedVendorId(null) }, { label: 'Detail Vendor' }]
+      : undefined;
+
+  const handleCreateCategory = async (name: string) => {
     const res = await procurementApi.addCategory(name);
     applyBootstrapUpdate((current) => ({
       ...current,
@@ -364,6 +377,11 @@ export default function App() {
     }));
     pushToast(`Kategori "${res.category.name}" berhasil ditambahkan.`);
     refreshAfterMutation();
+    return res.category;
+  };
+
+  const handleAddCategory = async (name: string) => {
+    await handleCreateCategory(name);
   };
 
   const handleDeleteCategory = async (id: string) => {
@@ -765,10 +783,11 @@ export default function App() {
       <AppLayout
         user={userProfile}
         activeTab={activeTab}
-        onNavigate={setActiveTab}
+        breadcrumbs={breadcrumbs}
+        onNavigate={handleNavigate}
         onSignOut={() => void handleSignOut()}
       >
-        {activeTab === 'categories' ? (
+        {activeTab === 'categories' && (
           <CategoriesPage
             categories={categories}
             vendors={vendors}
@@ -777,7 +796,39 @@ export default function App() {
             onDelete={handleDeleteCategory}
             onNotify={pushToast}
           />
-        ) : (
+        )}
+
+        {activeTab === 'vendors' &&
+          (selectedVendor ? (
+            <VendorDetailPage
+              vendor={selectedVendor}
+              categories={categories}
+              projects={projects}
+              quotes={quotes}
+              historyQuotes={historyData?.quotes ?? null}
+              historyLoading={historyLoading}
+              historyError={historyLoadError}
+              onLoadHistory={requestHistoryData}
+              onSave={handleSaveVendor}
+              onCreateCategory={handleCreateCategory}
+              onOpenProjects={() => handleNavigate('projects')}
+            />
+          ) : (
+            <VendorsPage
+              vendors={vendors}
+              categories={categories}
+              projects={projects}
+              quotes={quotes}
+              vendorHistorySummaries={data.vendorHistorySummaries}
+              onSave={handleSaveVendor}
+              onDelete={handleDeleteVendor}
+              onCreateCategory={handleCreateCategory}
+              onView={setSelectedVendorId}
+              onNotify={pushToast}
+            />
+          ))}
+
+        {(activeTab === 'projects' || activeTab === 'history') && (
           <div className="space-y-6">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
               <div>
@@ -871,20 +922,13 @@ export default function App() {
             </section>
 
             <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-              <div className="grid grid-cols-3 rounded-xl border border-[#e6e8ec] bg-white p-1 md:inline-flex">
+              <div className="grid grid-cols-2 rounded-xl border border-[#e6e8ec] bg-white p-1 md:inline-flex">
                 <button
                   type="button"
                   onClick={() => setActiveTab('projects')}
                   className={tabButtonClass('projects')}
                 >
                   Per Proyek
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('vendors')}
-                  className={tabButtonClass('vendors')}
-                >
-                  Semua Vendor
                 </button>
                 <button
                   type="button"
@@ -945,23 +989,6 @@ export default function App() {
                 onUnarchiveProject={handleUnarchiveProject}
                 onRequestConfirm={setConfirmDialog}
               />
-            )}
-
-            {activeTab === 'vendors' && (
-              <Suspense fallback={<ViewLoading label="Memuat daftar vendor..." />}>
-                <VendorsTableView
-                  vendors={vendors}
-                  categories={categories}
-                  projects={projects}
-                  quotes={quotes}
-                  vendorHistorySummaries={data.vendorHistorySummaries}
-                  selectedCategoryId={selectedCategoryId}
-                  onAddVendor={() => setDrawer({ type: 'vendor' })}
-                  onEditVendor={(vendor) => setDrawer({ type: 'vendor', vendor })}
-                  onDeleteVendor={handleDeleteVendor}
-                  onRequestConfirm={setConfirmDialog}
-                />
-              </Suspense>
             )}
 
             {activeTab === 'history' &&

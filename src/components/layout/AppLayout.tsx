@@ -1,31 +1,45 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { NAVIGATION_ITEMS } from '@/config/navigation';
 import type { ActiveTab, UserProfile } from '@/types/procurement';
+import type { HeaderCrumb } from '@/types/layout';
 import { AppHeader } from './AppHeader';
 import { AppSidebar } from './AppSidebar';
+import { MobileSidebar } from './MobileSidebar';
 
 interface AppLayoutProps {
   user: UserProfile;
   activeTab: ActiveTab;
+  breadcrumbs?: HeaderCrumb[];
   onNavigate: (tab: ActiveTab) => void;
   onSignOut: () => void;
   children: ReactNode;
 }
 
-export function AppLayout({ user, activeTab, onNavigate, onSignOut, children }: AppLayoutProps) {
+export function AppLayout({
+  user,
+  activeTab,
+  breadcrumbs,
+  onNavigate,
+  onSignOut,
+  children,
+}: AppLayoutProps) {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const title = NAVIGATION_ITEMS.find((item) => item.key === activeTab)?.label ?? '';
+  const crumbs = breadcrumbs ?? [{ label: title }];
+
+  const sidebarProps = { user, activeTab, onNavigate, onSignOut };
 
   return (
     <div className="flex min-h-screen bg-background">
-      <AppSidebar
-        user={user}
-        activeTab={activeTab}
-        onNavigate={onNavigate}
-        onSignOut={onSignOut}
+      <AppSidebar {...sidebarProps} />
+      <MobileSidebar
+        {...sidebarProps}
+        open={mobileMenuOpen}
+        onOpenChange={setMobileMenuOpen}
       />
       <div className="flex min-w-0 flex-1 flex-col">
-        <AppHeader title={title} />
-        <main className="flex-1 p-8">{children}</main>
+        <AppHeader crumbs={crumbs} onMenuClick={() => setMobileMenuOpen(true)} />
+        <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
       </div>
     </div>
   );

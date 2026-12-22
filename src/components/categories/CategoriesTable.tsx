@@ -1,5 +1,6 @@
 import { Pencil, Trash2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { RowActionButton } from '@/components/shared/RowActionButton';
+import { TABLE_HEAD_CLASS } from '@/components/shared/tableStyles';
 import {
   Table,
   TableBody,
@@ -8,6 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { cn } from '@/lib/utils';
 import type { CategorySummary } from '@/types/procurement';
 
 interface CategoriesTableProps {
@@ -16,8 +18,6 @@ interface CategoriesTableProps {
   onEdit: (category: CategorySummary) => void;
   onDelete: (category: CategorySummary) => void;
 }
-
-const HEAD_CLASS = 'px-4 text-xs font-bold text-primary';
 
 export function CategoriesTable({
   categories,
@@ -29,9 +29,9 @@ export function CategoriesTable({
     <Table>
       <TableHeader className="bg-muted">
         <TableRow>
-          <TableHead className={HEAD_CLASS}>Nama kategori</TableHead>
-          <TableHead className={HEAD_CLASS}>Vendor terdaftar</TableHead>
-          <TableHead className={`${HEAD_CLASS} w-40`}>Aksi</TableHead>
+          <TableHead className={TABLE_HEAD_CLASS}>Nama kategori</TableHead>
+          <TableHead className={TABLE_HEAD_CLASS}>Vendor terdaftar</TableHead>
+          <TableHead className={cn(TABLE_HEAD_CLASS, 'w-40')}>Aksi</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -50,27 +50,13 @@ export function CategoriesTable({
               </TableCell>
               <TableCell className="px-4">
                 <div className="flex items-center gap-1.5">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => onEdit(category)}
-                    className="h-7 gap-1 px-2 text-xs"
-                  >
-                    <Pencil className="size-3" />
-                    Edit
-                  </Button>
+                  <RowActionButton icon={Pencil} label="Edit" onClick={() => onEdit(category)} />
                   {category.vendorCount === 0 && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
+                    <RowActionButton
+                      icon={Trash2}
+                      label="Hapus"
                       onClick={() => onDelete(category)}
-                      className="h-7 gap-1 px-2 text-xs"
-                    >
-                      <Trash2 className="size-3" />
-                      Hapus
-                    </Button>
+                    />
                   )}
                 </div>
               </TableCell>

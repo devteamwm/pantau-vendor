@@ -38,6 +38,10 @@
   --urgency-high: #3d0603;
   --urgency-medium: #7f0407;
   --urgency-low: #b65147;
+  --badge-approved: #cbe9c3;
+  --badge-rejected: #f0a9af;
+  --badge-archived: #d1dfec;
+  --badge-ongoing: #e3d2e5;
 }
 
 @theme inline {
@@ -67,6 +71,10 @@
   --color-urgency-high: var(--urgency-high);
   --color-urgency-medium: var(--urgency-medium);
   --color-urgency-low: var(--urgency-low);
+  --color-badge-approved: var(--badge-approved);
+  --color-badge-rejected: var(--badge-rejected);
+  --color-badge-archived: var(--badge-archived);
+  --color-badge-ongoing: var(--badge-ongoing);
 }
 
 @layer base {

@@ -8,6 +8,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
+import { cn } from '@/lib/utils';
 
 interface FormDialogProps {
   open: boolean;
@@ -16,6 +17,7 @@ interface FormDialogProps {
   onSubmit: () => void;
   submitting?: boolean;
   submitLabel?: string;
+  contentClassName?: string;
   children: ReactNode;
 }
 
@@ -26,6 +28,7 @@ export function FormDialog({
   onSubmit,
   submitting = false,
   submitLabel = 'Simpan',
+  contentClassName,
   children,
 }: FormDialogProps) {
   const handleSubmit = (event: FormEvent) => {
@@ -35,7 +38,9 @@ export function FormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="gap-5 sm:max-w-xl">
+      <DialogContent
+        className={cn('max-h-[90vh] gap-5 overflow-y-auto sm:max-w-xl', contentClassName)}
+      >
         <DialogHeader className="text-center sm:text-center">
           <DialogTitle className="text-xl font-bold">{title}</DialogTitle>
           <DialogDescription className="sr-only">{title}</DialogDescription>
