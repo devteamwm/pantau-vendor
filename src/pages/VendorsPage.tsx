@@ -21,12 +21,14 @@ import type {
   Project,
   Quote,
   ToastMessage,
+  UserRole,
   Vendor,
   VendorHistorySummary,
 } from '@/types/procurement';
 import type { OfferFilter, VendorFormValues } from '@/types/vendor';
 
 interface VendorsPageProps {
+  role: UserRole;
   vendors: Vendor[];
   categories: Category[];
   projects: Project[];
@@ -40,6 +42,7 @@ interface VendorsPageProps {
 }
 
 export function VendorsPage({
+  role,
   vendors,
   categories,
   projects,
@@ -51,6 +54,7 @@ export function VendorsPage({
   onView,
   onNotify,
 }: VendorsPageProps) {
+  const canManage = role === 'requester';
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string>(ALL_FILTER_VALUE);
   const [offerFilter, setOfferFilter] = useState<OfferFilter>(ALL_FILTER_VALUE);
@@ -119,10 +123,12 @@ export function VendorsPage({
         title="Vendor"
         description="Kelola data rekanan vendor beserta kategori pekerjaan dan kontak PIC."
         action={
-          <Button type="button" onClick={() => formDialog.show()} className="h-11 gap-2 px-8">
-            <Plus className="size-4" />
-            Vendor
-          </Button>
+          canManage ? (
+            <Button type="button" onClick={() => formDialog.show()} className="h-11 gap-2 px-8">
+              <Plus className="size-4" />
+              Vendor
+            </Button>
+          ) : undefined
         }
       />
 
@@ -151,6 +157,7 @@ export function VendorsPage({
           <VendorsTable
             items={pagination.pageItems}
             emptyMessage={emptyMessage}
+            canManage={canManage}
             onView={(vendor) => onView(vendor.id)}
             onEdit={formDialog.show}
             onDelete={deleteDialog.show}
@@ -166,16 +173,18 @@ export function VendorsPage({
         </div>
       </DataCard>
 
-      <VendorFormDialog
-        open={formDialog.open}
-        onOpenChange={formDialog.setOpen}
-        vendor={formDialog.item}
-        categories={categories}
-        onSubmit={onSave}
-        onCreateCategory={onCreateCategory}
-      />
+      {canManage && (
+        <VendorFormDialog
+          open={formDialog.open}
+          onOpenChange={formDialog.setOpen}
+          vendor={formDialog.item}
+          categories={categories}
+          onSubmit={onSave}
+          onCreateCategory={onCreateCategory}
+        />
+      )}
 
-      {deleteDialog.item && (
+      {canManage && deleteDialog.item && (
         <ConfirmDialog
           open={deleteDialog.open}
           onOpenChange={deleteDialog.setOpen}

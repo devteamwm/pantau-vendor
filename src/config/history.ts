@@ -5,9 +5,10 @@ import type {
   HistoryView,
 } from '@/types/history';
 import { ALL_FILTER_VALUE, type FilterOption } from './filters';
+import { PROJECT_STATUS_OPTIONS } from './projects';
 
 export const HISTORY_DESCRIPTION =
-  'Proyek dan paket yang diarsipkan. Proyek dipulihkan oleh Requester, paket dipulihkan oleh Approver.';
+  'Proyek dan paket yang diarsipkan. Hanya Requester yang dapat memulihkan.';
 
 export const HISTORY_FILTERED_EMPTY_MESSAGE = 'Tidak ada data yang cocok dengan filter.';
 
@@ -21,6 +22,9 @@ export const HISTORY_STATUS_OPTIONS: FilterOption<HistoryStatusFilter>[] = [
   { value: 'approved', label: 'Sudah ACC' },
   { value: 'pending', label: 'Belum ACC' },
 ];
+
+export const HISTORY_PROJECT_STATUS_OPTIONS: FilterOption<HistoryStatusFilter>[] =
+  PROJECT_STATUS_OPTIONS;
 
 export const INITIAL_HISTORY_FILTERS: HistoryFilters = {
   query: '',

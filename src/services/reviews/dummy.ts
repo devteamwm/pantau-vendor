@@ -1,4 +1,5 @@
 import { delay } from '@/lib/async';
+import { readStorage, writeStorage } from '@/lib/storage';
 import type {
   ActivityContext,
   ActivityEntry,
@@ -15,22 +16,11 @@ const EMPTY_SNAPSHOT: ReviewSnapshot = { quotes: {}, activity: [] };
 const EMPTY_STATE: QuoteReviewState = { onReview: false, revised: false, reviews: [] };
 
 function read(): ReviewSnapshot {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw
-      ? { ...EMPTY_SNAPSHOT, ...(JSON.parse(raw) as Partial<ReviewSnapshot>) }
-      : EMPTY_SNAPSHOT;
-  } catch {
-    return EMPTY_SNAPSHOT;
-  }
+  return { ...EMPTY_SNAPSHOT, ...readStorage<Partial<ReviewSnapshot>>(STORAGE_KEY, {}) };
 }
 
 function persist(snapshot: ReviewSnapshot): ReviewSnapshot {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
-  } catch {
-    return snapshot;
-  }
+  writeStorage(STORAGE_KEY, snapshot);
   return snapshot;
 }
 
@@ -43,6 +33,7 @@ function createActivity(context: ActivityContext, quoteId?: string): ActivityEnt
     projectId: context.projectId,
     categoryId: context.categoryId,
     quoteId,
+    kind: context.kind,
   };
 }
 

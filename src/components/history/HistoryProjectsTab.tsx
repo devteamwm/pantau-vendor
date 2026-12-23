@@ -5,7 +5,7 @@ import { PaginatedTable } from '@/components/shared/PaginatedTable';
 import { SearchInput } from '@/components/shared/SearchInput';
 import {
   HISTORY_FILTERED_EMPTY_MESSAGE,
-  HISTORY_STATUS_OPTIONS,
+  HISTORY_PROJECT_STATUS_OPTIONS,
   INITIAL_HISTORY_FILTERS,
 } from '@/config/history';
 import { useFilteredPagination } from '@/hooks/useFilteredPagination';
@@ -42,7 +42,7 @@ export function HistoryProjectsTab({ items, canRestore, onView, onRestore }: His
         <FilterSelect
           label="Status"
           value={filters.status}
-          options={HISTORY_STATUS_OPTIONS}
+          options={HISTORY_PROJECT_STATUS_OPTIONS}
           onChange={(value) => setFilter('status', value)}
         />
         <DatePickerField value={filters.date} onChange={(value) => setFilter('date', value)} />

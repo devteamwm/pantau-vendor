@@ -21,12 +21,20 @@ const COLUMN_COUNT = COLUMNS.length + 1;
 interface VendorsTableProps {
   items: VendorListItem[];
   emptyMessage: string;
+  canManage: boolean;
   onView: (vendor: Vendor) => void;
   onEdit: (vendor: Vendor) => void;
   onDelete: (vendor: Vendor) => void;
 }
 
-export function VendorsTable({ items, emptyMessage, onView, onEdit, onDelete }: VendorsTableProps) {
+export function VendorsTable({
+  items,
+  emptyMessage,
+  canManage,
+  onView,
+  onEdit,
+  onDelete,
+}: VendorsTableProps) {
   return (
     <Table>
       <TableHeader className="bg-muted">
@@ -72,8 +80,10 @@ export function VendorsTable({ items, emptyMessage, onView, onEdit, onDelete }: 
                 <TableCell className="px-4">
                   <div className="flex items-center gap-1.5">
                     <RowActionButton icon={Eye} label="Lihat" onClick={() => onView(vendor)} />
-                    <RowActionButton icon={Pencil} label="Edit" onClick={() => onEdit(vendor)} />
-                    {!item.hasQuotes && (
+                    {canManage && (
+                      <RowActionButton icon={Pencil} label="Edit" onClick={() => onEdit(vendor)} />
+                    )}
+                    {canManage && !item.hasQuotes && (
                       <RowActionButton
                         icon={Trash2}
                         label="Hapus"

@@ -40,14 +40,13 @@ interface HistoryPageProps {
   onRetry: () => void;
   onRestoreProject: (projectId: string) => Promise<void>;
   onRestorePackage: (projectId: string, categoryId: string) => Promise<void>;
-  onOpenActiveProjects: () => void;
+  onOpenProject: (projectId: string) => void;
   onNotify: (text: string, tone?: ToastMessage['tone']) => void;
 }
 
 export function HistoryPage({
   role,
   history,
-  loading,
   error,
   categories,
   vendors,
@@ -57,9 +56,10 @@ export function HistoryPage({
   onRetry,
   onRestoreProject,
   onRestorePackage,
-  onOpenActiveProjects,
+  onOpenProject,
   onNotify,
 }: HistoryPageProps) {
+  const canRestore = role === 'requester';
   const [view, setView] = useState<HistoryView>('projects');
   const restoreDialog = useDialogState<RestoreTarget>();
   const restoring = useAsyncAction();
@@ -91,9 +91,6 @@ export function HistoryPage({
     if (detailMissing) onCloseDetail();
   }, [detailMissing, onCloseDetail]);
 
-  const canRestoreProject = role === 'requester';
-  const canRestorePackage = role === 'approver';
-
   const requestProjectRestore = (item: HistoryProject) =>
     restoreDialog.show({ kind: 'project', item });
   const requestPackageRestore = (item: HistoryPackage) =>
@@ -123,18 +120,13 @@ export function HistoryPage({
     );
   }
 
-  const openPackageProject = (pkg: HistoryPackage) =>
-    pkg.projectArchived
-      ? onOpenDetail({ kind: 'project', projectId: pkg.projectId })
-      : onOpenActiveProjects();
-
   let content;
   if (detailProject) {
     content = (
       <HistoryProjectDetail
         item={detailProject}
         vendorMap={vendorMap}
-        canRestore={canRestoreProject}
+        canRestore={canRestore}
         onRestore={() => requestProjectRestore(detailProject)}
       />
     );
@@ -143,33 +135,29 @@ export function HistoryPage({
       <HistoryPackageDetail
         pkg={detailPackage}
         vendorMap={vendorMap}
-        canRestore={canRestorePackage && !detailPackage.projectArchived}
+        canRestore={canRestore && !detailPackage.projectArchived}
         onRestore={() => requestPackageRestore(detailPackage)}
-        onOpenProject={() => openPackageProject(detailPackage)}
+        onOpenProject={() => onOpenProject(detailPackage.projectId)}
       />
     );
   } else {
     content = (
       <div className="space-y-6">
         <div className="space-y-4">
-          <PageHeader
-            eyebrow="PENGADAAN"
-            title="History"
-            description={HISTORY_DESCRIPTION}
-          />
+          <PageHeader eyebrow="PENGADAAN" title="History" description={HISTORY_DESCRIPTION} />
           <PillTabs tabs={HISTORY_VIEW_TABS} value={view} onChange={setView} />
         </div>
         {view === 'projects' ? (
           <HistoryProjectsTab
             items={projects}
-            canRestore={canRestoreProject}
+            canRestore={canRestore}
             onView={(item) => onOpenDetail({ kind: 'project', projectId: item.project.id })}
             onRestore={requestProjectRestore}
           />
         ) : (
           <HistoryPackagesTab
             items={packages}
-            canRestore={canRestorePackage}
+            canRestore={canRestore}
             onView={(item) =>
               onOpenDetail({
                 kind: 'package',
@@ -187,7 +175,7 @@ export function HistoryPage({
   return (
     <>
       {content}
-      {restoreDialog.item && (
+      {canRestore && restoreDialog.item && (
         <RestoreConfirmDialog
           target={restoreDialog.item}
           open={restoreDialog.open}

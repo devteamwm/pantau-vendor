@@ -1,5 +1,5 @@
-import { Fragment } from 'react';
-import { Bell, Menu } from 'lucide-react';
+import { Fragment, type ReactNode } from 'react';
+import { Menu } from 'lucide-react';
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -14,9 +14,10 @@ import type { HeaderCrumb } from '@/types/layout';
 interface AppHeaderProps {
   crumbs: HeaderCrumb[];
   onMenuClick: () => void;
+  actions?: ReactNode;
 }
 
-export function AppHeader({ crumbs, onMenuClick }: AppHeaderProps) {
+export function AppHeader({ crumbs, onMenuClick, actions }: AppHeaderProps) {
   return (
     <header className="sticky top-0 z-10 flex h-[75px] shrink-0 items-center justify-between gap-3 border-b bg-card px-4 sm:px-8">
       <div className="flex min-w-0 items-center gap-3">
@@ -56,15 +57,7 @@ export function AppHeader({ crumbs, onMenuClick }: AppHeaderProps) {
           </BreadcrumbList>
         </Breadcrumb>
       </div>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        aria-label="Notifikasi"
-        className="size-11 shrink-0 rounded-xl bg-muted"
-      >
-        <Bell className="size-5" />
-      </Button>
+      {actions}
     </header>
   );
 }

@@ -1,4 +1,5 @@
 import type { TimelineEvent } from './history';
+import type { NotificationKind } from './notification';
 
 export interface QuoteReview {
   id: string;
@@ -18,6 +19,7 @@ export interface ActivityEntry extends TimelineEvent {
   projectId: string;
   categoryId: string;
   quoteId?: string;
+  kind?: NotificationKind;
 }
 
 export interface ReviewSnapshot {
@@ -35,6 +37,7 @@ export interface ActivityContext {
   categoryId: string;
   actor: string;
   title: string;
+  kind?: NotificationKind;
 }
 
 export interface SubmitReviewInput extends ActivityContext, ReviewFormValues {

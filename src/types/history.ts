@@ -1,8 +1,9 @@
+import type { AckStatus } from './ack';
 import type { Project, Quote } from './procurement';
 
 export type HistoryView = 'projects' | 'packages';
 
-export type HistoryStatus = 'approved' | 'pending';
+export type HistoryStatus = AckStatus;
 
 export type HistoryStatusFilter = 'all' | HistoryStatus;
 

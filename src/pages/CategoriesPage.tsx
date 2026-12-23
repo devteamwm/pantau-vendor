@@ -13,9 +13,16 @@ import { useDialogState } from '@/hooks/useDialogState';
 import { usePagination } from '@/hooks/usePagination';
 import { isDuplicateCategoryName, withVendorCounts } from '@/lib/categories';
 import { getErrorMessage } from '@/lib/errors';
-import type { Category, CategorySummary, ToastMessage, Vendor } from '@/types/procurement';
+import type {
+  Category,
+  CategorySummary,
+  ToastMessage,
+  UserRole,
+  Vendor,
+} from '@/types/procurement';
 
 interface CategoriesPageProps {
+  role: UserRole;
   categories: Category[];
   vendors: Vendor[];
   onAdd: (name: string) => Promise<void>;
@@ -25,6 +32,7 @@ interface CategoriesPageProps {
 }
 
 export function CategoriesPage({
+  role,
   categories,
   vendors,
   onAdd,
@@ -32,6 +40,7 @@ export function CategoriesPage({
   onDelete,
   onNotify,
 }: CategoriesPageProps) {
+  const canManage = role === 'requester';
   const [search, setSearch] = useState('');
   const formDialog = useDialogState<CategorySummary>();
   const deleteDialog = useDialogState<CategorySummary>();
@@ -86,10 +95,12 @@ export function CategoriesPage({
         title="Kategori Vendor"
         description="Kelola kelompok bidang pekerjaan vendor untuk pengadaan klinik."
         action={
-          <Button type="button" onClick={() => formDialog.show()} className="h-11 gap-2 px-8">
-            <Plus className="size-4" />
-            Kategori
-          </Button>
+          canManage ? (
+            <Button type="button" onClick={() => formDialog.show()} className="h-11 gap-2 px-8">
+              <Plus className="size-4" />
+              Kategori
+            </Button>
+          ) : undefined
         }
       />
 
@@ -103,6 +114,7 @@ export function CategoriesPage({
           <CategoriesTable
             categories={pagination.pageItems}
             emptyMessage={emptyMessage}
+            readOnly={!canManage}
             onEdit={formDialog.show}
             onDelete={deleteDialog.show}
           />
@@ -117,14 +129,16 @@ export function CategoriesPage({
         </div>
       </DataCard>
 
-      <CategoryFormDialog
-        open={formDialog.open}
-        onOpenChange={formDialog.setOpen}
-        category={formDialog.item}
-        onSubmit={handleSubmit}
-      />
+      {canManage && (
+        <CategoryFormDialog
+          open={formDialog.open}
+          onOpenChange={formDialog.setOpen}
+          category={formDialog.item}
+          onSubmit={handleSubmit}
+        />
+      )}
 
-      {deleteDialog.item && (
+      {canManage && deleteDialog.item && (
         <ConfirmDialog
           open={deleteDialog.open}
           onOpenChange={deleteDialog.setOpen}

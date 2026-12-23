@@ -1,4 +1,5 @@
 import { ALL_FILTER_VALUE, type FilterOption } from '@/config/filters';
+import { getAckStatus } from '@/lib/ackStatus';
 import { groupBy } from '@/lib/collections';
 import { toDateKey } from '@/lib/dates';
 import { compareQuotes } from '@/lib/quotes';
@@ -71,7 +72,7 @@ export function buildHistoryProjects(
         project,
         packages: projectPackages,
         approvedCount,
-        status: approvedCount > 0 ? 'approved' : 'pending',
+        status: getAckStatus(approvedCount, projectPackages.length),
       };
     })
     .sort((a, b) => byArchivedDesc(a.project.archivedAt, b.project.archivedAt));

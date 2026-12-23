@@ -18,7 +18,7 @@ const COLUMNS = ['Proyek', 'Paket', 'Nilai', 'Status penawaran', 'Status', 'Tang
 interface VendorQuotesTableProps {
   rows: VendorQuoteRow[];
   emptyMessage: string;
-  onOpenProject: () => void;
+  onOpenProject: (projectId: string) => void;
 }
 
 export function VendorQuotesTable({ rows, emptyMessage, onOpenProject }: VendorQuotesTableProps) {
@@ -50,7 +50,7 @@ export function VendorQuotesTable({ rows, emptyMessage, onOpenProject }: VendorQ
                 <Button
                   type="button"
                   variant="link"
-                  onClick={onOpenProject}
+                  onClick={() => onOpenProject(row.quote.projectId)}
                   className="h-auto p-0 text-xs font-semibold underline"
                 >
                   {row.projectName}

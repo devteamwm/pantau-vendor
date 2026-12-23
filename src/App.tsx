@@ -3,6 +3,7 @@ import type { User } from 'firebase/auth';
 import { CheckCircle2, X } from 'lucide-react';
 import { SignInScreen, StatusGateScreen } from './components/AuthGateScreens';
 import { AppLayout } from './components/layout/AppLayout';
+import { NotificationCenter } from './components/notifications/NotificationCenter';
 import { useQuoteReviews } from './hooks/useQuoteReviews';
 import { ApiError, procurementApi } from './lib/api';
 import { signInWithGoogle, signOutUser, subscribeToAuth } from './lib/firebase';
@@ -18,6 +19,7 @@ import { VendorsPage } from './pages/VendorsPage';
 import { updateCategoryDummy } from './services/categoryDummy';
 import type { HistoryDetailTarget } from './types/history';
 import type { HeaderCrumb } from './types/layout';
+import type { NotificationKind } from './types/notification';
 import type {
   ActiveTab,
   BootstrapData,
@@ -311,6 +313,13 @@ export default function App() {
     setHistoryDetail(null);
   };
 
+  const openProjectDetail = (projectId: string) => {
+    setActiveTab('projects');
+    setSelectedProjectId(projectId);
+    setSelectedVendorId(null);
+    setHistoryDetail(null);
+  };
+
   const resolveBreadcrumbs = (): HeaderCrumb[] | undefined => {
     if (activeTab === 'projects' && selectedProject) {
       return [
@@ -331,11 +340,13 @@ export default function App() {
     projectId: string,
     categoryId: string,
     title: string,
+    kind: NotificationKind,
   ): ActivityContext => ({
     projectId,
     categoryId,
     actor: formatActor(userProfile.email),
     title,
+    kind,
   });
 
   const vendorNameOf = (vendorId: string) =>
@@ -516,6 +527,7 @@ export default function App() {
             existing.projectId,
             existing.categoryId,
             `Penawaran ${vendorNameOf(existing.vendorId)} direvisi`,
+            'quote_revised',
           ),
           quoteId: existing.id,
         });
@@ -600,6 +612,7 @@ export default function App() {
         projectId,
         categoryId,
         `Persetujuan paket ${categoryNameOf(categoryId)} dibatalkan`,
+        'approval_cancelled',
       ),
       quoteIds,
     });
@@ -614,6 +627,7 @@ export default function App() {
         row.quote.projectId,
         row.quote.categoryId,
         `Review penawaran ${vendorName}: ${getReviewAspectLabel(values.aspect)}`,
+        'quote_reviewed',
       ),
       ...values,
       quoteId: row.quote.id,
@@ -809,11 +823,24 @@ export default function App() {
         user={userProfile}
         activeTab={activeTab}
         breadcrumbs={resolveBreadcrumbs()}
+        headerActions={
+          <NotificationCenter
+            email={userProfile.email}
+            role={userProfile.role}
+            quotes={quotes}
+            vendors={vendors}
+            projects={projects}
+            categories={categories}
+            activity={reviews.snapshot.activity}
+            onOpenProject={openProjectDetail}
+          />
+        }
         onNavigate={handleNavigate}
         onSignOut={() => void handleSignOut()}
       >
         {activeTab === 'categories' && (
           <CategoriesPage
+            role={userProfile.role}
             categories={categories}
             vendors={vendors}
             onAdd={handleAddCategory}
@@ -857,6 +884,9 @@ export default function App() {
         {activeTab === 'vendors' &&
           (selectedVendor ? (
             <VendorDetailPage
+              key={selectedVendor.id}
+              role={userProfile.role}
+              currentUserEmail={userProfile.email}
               vendor={selectedVendor}
               categories={categories}
               projects={projects}
@@ -867,10 +897,12 @@ export default function App() {
               onLoadHistory={requestHistoryData}
               onSave={handleSaveVendor}
               onCreateCategory={handleCreateCategory}
-              onOpenProjects={() => handleNavigate('projects')}
+              onOpenProject={openProjectDetail}
+              onNotify={pushToast}
             />
           ) : (
             <VendorsPage
+              role={userProfile.role}
               vendors={vendors}
               categories={categories}
               projects={projects}
@@ -898,7 +930,7 @@ export default function App() {
             onRetry={requestHistoryData}
             onRestoreProject={handleUnarchiveProject}
             onRestorePackage={handleUnarchivePackage}
-            onOpenActiveProjects={() => handleNavigate('projects')}
+            onOpenProject={openProjectDetail}
             onNotify={pushToast}
           />
         )}

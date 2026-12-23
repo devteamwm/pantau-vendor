@@ -2,26 +2,37 @@ import { useEffect, useMemo, useState } from 'react';
 import { Pencil } from 'lucide-react';
 import { DataCard } from '@/components/shared/DataCard';
 import { PageHeader } from '@/components/shared/PageHeader';
+import { PillTabs } from '@/components/shared/PillTabs';
 import { StatCard } from '@/components/shared/StatCard';
 import { TablePagination } from '@/components/shared/TablePagination';
 import { Button } from '@/components/ui/button';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { VendorCommentsCard } from '@/components/vendors/VendorCommentsCard';
 import { VendorFormDialog } from '@/components/vendors/VendorFormDialog';
 import { VendorInfoCard } from '@/components/vendors/VendorInfoCard';
 import { VendorQuotesTable } from '@/components/vendors/VendorQuotesTable';
 import { VENDOR_QUOTE_TABS, VENDOR_STAT_CARDS } from '@/config/vendors';
 import { useDialogState } from '@/hooks/useDialogState';
 import { usePagination } from '@/hooks/usePagination';
+import { useVendorComments } from '@/hooks/useVendorComments';
 import {
   buildVendorQuoteRows,
   countQuoteRows,
   filterQuoteRows,
   mergeVendorQuotes,
 } from '@/lib/vendors';
-import type { Category, Project, Quote, Vendor } from '@/types/procurement';
+import type {
+  Category,
+  Project,
+  Quote,
+  ToastMessage,
+  UserRole,
+  Vendor,
+} from '@/types/procurement';
 import type { VendorFormValues, VendorQuoteTab } from '@/types/vendor';
 
 interface VendorDetailPageProps {
+  role: UserRole;
+  currentUserEmail: string;
   vendor: Vendor;
   categories: Category[];
   projects: Project[];
@@ -32,10 +43,13 @@ interface VendorDetailPageProps {
   onLoadHistory: () => void;
   onSave: (values: VendorFormValues) => Promise<void>;
   onCreateCategory: (name: string) => Promise<Category>;
-  onOpenProjects: () => void;
+  onOpenProject: (projectId: string) => void;
+  onNotify: (text: string, tone?: ToastMessage['tone']) => void;
 }
 
 export function VendorDetailPage({
+  role,
+  currentUserEmail,
   vendor,
   categories,
   projects,
@@ -46,10 +60,13 @@ export function VendorDetailPage({
   onLoadHistory,
   onSave,
   onCreateCategory,
-  onOpenProjects,
+  onOpenProject,
+  onNotify,
 }: VendorDetailPageProps) {
+  const canManage = role === 'requester';
   const [tab, setTab] = useState<VendorQuoteTab>('all');
   const formDialog = useDialogState<Vendor>();
+  const comments = useVendorComments(vendor.id, currentUserEmail);
 
   useEffect(() => {
     if (!historyQuotes && !historyLoading && !historyError) onLoadHistory();
@@ -80,8 +97,13 @@ export function VendorDetailPage({
       ? 'Vendor ini belum memiliki penawaran.'
       : 'Tidak ada penawaran pada tab ini.';
 
-  const handleTabChange = (value: string) => {
-    setTab(value as VendorQuoteTab);
+  const tabs = VENDOR_QUOTE_TABS.map((item) => ({
+    ...item,
+    count: ready ? counts[item.key] : undefined,
+  }));
+
+  const handleTabChange = (value: VendorQuoteTab) => {
+    setTab(value);
     pagination.goToPage(1);
   };
 
@@ -92,15 +114,17 @@ export function VendorDetailPage({
         title={vendor.name}
         description={vendor.description || 'Belum ada deskripsi vendor.'}
         action={
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => formDialog.show(vendor)}
-            className="h-11 gap-2 bg-card px-8"
-          >
-            <Pencil className="size-4" />
-            Edit
-          </Button>
+          canManage ? (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => formDialog.show(vendor)}
+              className="h-11 gap-2 bg-card px-8"
+            >
+              <Pencil className="size-4" />
+              Edit
+            </Button>
+          ) : undefined
         }
       />
 
@@ -123,20 +147,7 @@ export function VendorDetailPage({
             title="Riwayat penawaran"
             description="Semua penawaran di semua proyek, termasuk proyek yang sudah diarsipkan."
           >
-            <Tabs value={tab} onValueChange={handleTabChange}>
-              <TabsList className="h-10 border bg-card p-1">
-                {VENDOR_QUOTE_TABS.map((item) => (
-                  <TabsTrigger
-                    key={item.key}
-                    value={item.key}
-                    className="px-4 text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-none"
-                  >
-                    {item.label}
-                    {ready && ` (${counts[item.key]})`}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-            </Tabs>
+            <PillTabs tabs={tabs} value={tab} onChange={handleTabChange} />
 
             {historyError && (
               <div
@@ -154,7 +165,7 @@ export function VendorDetailPage({
               <VendorQuotesTable
                 rows={pagination.pageItems}
                 emptyMessage={emptyMessage}
-                onOpenProject={onOpenProjects}
+                onOpenProject={onOpenProject}
               />
               <TablePagination
                 shownCount={pagination.pageItems.length}
@@ -169,14 +180,28 @@ export function VendorDetailPage({
         </div>
       </div>
 
-      <VendorFormDialog
-        open={formDialog.open}
-        onOpenChange={formDialog.setOpen}
-        vendor={formDialog.item}
-        categories={categories}
-        onSubmit={onSave}
-        onCreateCategory={onCreateCategory}
+      <VendorCommentsCard
+        role={role}
+        currentUserEmail={currentUserEmail}
+        comments={comments.comments}
+        loading={comments.loading}
+        error={comments.error}
+        onRetry={comments.reload}
+        onAdd={comments.add}
+        onRemove={comments.remove}
+        onNotify={onNotify}
       />
+
+      {canManage && (
+        <VendorFormDialog
+          open={formDialog.open}
+          onOpenChange={formDialog.setOpen}
+          vendor={formDialog.item}
+          categories={categories}
+          onSubmit={onSave}
+          onCreateCategory={onCreateCategory}
+        />
+      )}
     </div>
   );
 }
