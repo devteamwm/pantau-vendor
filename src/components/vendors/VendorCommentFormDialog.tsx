@@ -1,16 +1,16 @@
 import { useEffect, useState } from 'react';
+import { Star } from 'lucide-react';
+import { EvidencePickerField } from '@/components/shared/EvidencePickerField';
 import { FormDialog } from '@/components/shared/FormDialog';
 import { FormField } from '@/components/shared/FormField';
-import { ImagePickerField } from '@/components/shared/ImagePickerField';
-import { OptionSelect } from '@/components/shared/OptionSelect';
 import { Textarea } from '@/components/ui/textarea';
-import { ASSESSMENT_OPTIONS, MAX_COMMENT_IMAGES } from '@/config/vendorComments';
+import { MAX_COMMENT_FILES, VENDOR_RATINGS } from '@/config/vendorComments';
 import { useAsyncAction } from '@/hooks/useAsyncAction';
 import { getErrorMessage } from '@/lib/errors';
-import type { VendorAssessment, VendorCommentFormValues } from '@/types/vendorComment';
+import type { VendorCommentFormValues, VendorRating } from '@/types/vendorComment';
 
 interface FormState {
-  assessment: VendorAssessment | '';
+  assessment: VendorRating | '';
   text: string;
   files: File[];
 }
@@ -44,7 +44,8 @@ export function VendorCommentFormDialog({
 
   const handleSubmit = async () => {
     const text = form.text.trim();
-    if (!form.assessment) {
+    const assessment = form.assessment;
+    if (assessment === '') {
       setError('Penilaian wajib dipilih.');
       return;
     }
@@ -53,7 +54,7 @@ export function VendorCommentFormDialog({
       return;
     }
     try {
-      await run(() => onSubmit({ assessment: form.assessment as VendorAssessment, text, files: form.files }));
+      await run(() => onSubmit({ assessment, text, files: form.files }));
       onOpenChange(false);
     } catch (err) {
       setError(getErrorMessage(err, 'Gagal menyimpan ulasan.'));
@@ -71,13 +72,30 @@ export function VendorCommentFormDialog({
     >
       <div className="grid gap-4">
         <FormField id="comment-assessment" label="Penilaian pekerjaan" required>
-          <OptionSelect
-            id="comment-assessment"
-            value={form.assessment}
-            onChange={(value) => update('assessment', value as VendorAssessment)}
-            options={ASSESSMENT_OPTIONS}
-            placeholder="Pilih penilaian"
-          />
+          <div
+            role="group"
+            aria-label="Penilaian pekerjaan, 1 sampai 5 bintang"
+            className="flex items-center gap-1"
+          >
+            {VENDOR_RATINGS.map((rating) => (
+              <button
+                key={rating}
+                type="button"
+                aria-pressed={form.assessment === rating}
+                aria-label={`${rating} dari 5 bintang`}
+                onClick={() => update('assessment', rating)}
+                className="rounded-md p-1 text-amber-500 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Star
+                  className="size-7"
+                  fill={form.assessment !== '' && rating <= form.assessment ? 'currentColor' : 'none'}
+                />
+              </button>
+            ))}
+            <span className="ml-2 text-sm text-muted-foreground">
+              {form.assessment ? `${form.assessment}/5` : 'Pilih 1–5'}
+            </span>
+          </div>
         </FormField>
 
         <FormField
@@ -95,12 +113,12 @@ export function VendorCommentFormDialog({
           />
         </FormField>
 
-        <FormField id="comment-images" label="Foto bukti (opsional)">
-          <ImagePickerField
+        <FormField id="comment-images" label="Bukti (foto atau PDF, opsional)">
+          <EvidencePickerField
             id="comment-images"
             files={form.files}
             onChange={(files) => update('files', files)}
-            max={MAX_COMMENT_IMAGES}
+            max={MAX_COMMENT_FILES}
             onError={setError}
           />
         </FormField>

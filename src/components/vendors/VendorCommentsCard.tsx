@@ -4,16 +4,14 @@ import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { DataCard } from '@/components/shared/DataCard';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { Button } from '@/components/ui/button';
-import { ASSESSMENT_LABELS, ASSESSMENT_TONES } from '@/config/vendorComments';
+import { getVendorRating, VENDOR_RATINGS } from '@/config/vendorComments';
 import { useAsyncAction } from '@/hooks/useAsyncAction';
 import { useDialogState } from '@/hooks/useDialogState';
 import { getErrorMessage } from '@/lib/errors';
 import type { ToastMessage, UserRole } from '@/types/procurement';
-import type { VendorAssessment, VendorComment, VendorCommentFormValues } from '@/types/vendorComment';
+import type { VendorComment, VendorCommentFormValues } from '@/types/vendorComment';
 import { VendorCommentFormDialog } from './VendorCommentFormDialog';
 import { VendorCommentItem } from './VendorCommentItem';
-
-const ASSESSMENTS: VendorAssessment[] = ['good', 'bad'];
 
 interface VendorCommentsCardProps {
   role: UserRole;
@@ -47,9 +45,9 @@ export function VendorCommentsCard({
 
   const counts = useMemo(
     () =>
-      ASSESSMENTS.map((assessment) => ({
-        assessment,
-        total: comments.filter((comment) => comment.assessment === assessment).length,
+      VENDOR_RATINGS.map((rating) => ({
+        rating,
+        total: comments.filter((comment) => getVendorRating(comment.assessment) === rating).length,
       })).filter((item) => item.total > 0),
     [comments],
   );
@@ -108,13 +106,16 @@ export function VendorCommentsCard({
     <>
       <DataCard
         title="Ulasan vendor"
-        description="Catatan kualitas pekerjaan vendor beserta foto bukti dari Requester."
+        description="Catatan kualitas pekerjaan vendor beserta foto atau dokumen bukti dari Requester."
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             {counts.map((item) => (
-              <StatusBadge key={item.assessment} tone={ASSESSMENT_TONES[item.assessment]}>
-                {item.total} {ASSESSMENT_LABELS[item.assessment]}
+              <StatusBadge
+                key={item.rating}
+                tone={item.rating <= 2 ? 'rejected' : item.rating === 3 ? 'archived' : 'approved'}
+              >
+                {item.total} × {item.rating} bintang
               </StatusBadge>
             ))}
           </div>

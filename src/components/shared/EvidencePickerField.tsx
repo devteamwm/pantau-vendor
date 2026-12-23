@@ -1,9 +1,8 @@
 import { useEffect, useMemo, type ChangeEvent } from 'react';
-import { ImagePlus, X } from 'lucide-react';
-import { IMAGE_ACCEPT, IMAGE_HINT } from '@/config/images';
-import { getImageError } from '@/lib/images';
+import { FileText, ImagePlus, X } from 'lucide-react';
+import { getEvidenceError, isPdfEvidence } from '@/lib/vendorCommentEvidence';
 
-interface ImagePickerFieldProps {
+interface EvidencePickerFieldProps {
   id: string;
   files: File[];
   onChange: (files: File[]) => void;
@@ -11,27 +10,34 @@ interface ImagePickerFieldProps {
   onError: (message: string) => void;
 }
 
-export function ImagePickerField({ id, files, onChange, max, onError }: ImagePickerFieldProps) {
+export function EvidencePickerField({ id, files, onChange, max, onError }: EvidencePickerFieldProps) {
   const previews = useMemo(
-    () => files.map((file) => ({ file, url: URL.createObjectURL(file) })),
+    () =>
+      files.map((file) => ({
+        file,
+        url: isPdfEvidence(file) ? '' : URL.createObjectURL(file),
+      })),
     [files],
   );
 
   useEffect(
-    () => () => previews.forEach((preview) => URL.revokeObjectURL(preview.url)),
+    () => () =>
+      previews.forEach((preview) => {
+        if (preview.url) URL.revokeObjectURL(preview.url);
+      }),
     [previews],
   );
 
   const handleSelect = (event: ChangeEvent<HTMLInputElement>) => {
     const selected = Array.from(event.target.files ?? []);
     event.target.value = '';
-    const invalid = selected.map(getImageError).find(Boolean);
+    const invalid = selected.map(getEvidenceError).find(Boolean);
     if (invalid) {
       onError(invalid);
       return;
     }
     if (files.length + selected.length > max) {
-      onError(`Maksimal ${max} foto per ulasan.`);
+      onError(`Maksimal ${max} file bukti per ulasan.`);
       return;
     }
     onChange([...files, ...selected]);
@@ -42,14 +48,21 @@ export function ImagePickerField({ id, files, onChange, max, onError }: ImagePic
       <ul className="flex flex-wrap gap-2">
         {previews.map((preview, index) => (
           <li key={`${preview.file.name}-${index}`} className="relative">
-            <img
-              src={preview.url}
-              alt={`Pratinjau foto ${index + 1}`}
-              className="size-20 rounded-lg border object-cover"
-            />
+            {isPdfEvidence(preview.file) ? (
+              <div className="flex size-20 flex-col items-center justify-center gap-1 rounded-lg border p-1 text-center">
+                <FileText className="size-6 text-muted-foreground" />
+                <span className="w-full truncate text-[9px]">{preview.file.name}</span>
+              </div>
+            ) : (
+              <img
+                src={preview.url}
+                alt={`Pratinjau foto ${index + 1}`}
+                className="size-20 rounded-lg border object-cover"
+              />
+            )}
             <button
               type="button"
-              aria-label={`Hapus foto ${index + 1}`}
+              aria-label={`Hapus bukti ${index + 1}`}
               onClick={() => onChange(files.filter((_, position) => position !== index))}
               className="absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full bg-foreground text-background"
             >
@@ -64,7 +77,7 @@ export function ImagePickerField({ id, files, onChange, max, onError }: ImagePic
               className="flex size-20 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed text-[10px] text-muted-foreground hover:bg-muted"
             >
               <ImagePlus className="size-4" />
-              Tambah foto
+              Tambah bukti
             </label>
           </li>
         )}
@@ -72,13 +85,13 @@ export function ImagePickerField({ id, files, onChange, max, onError }: ImagePic
       <input
         id={`${id}-input`}
         type="file"
-        accept={IMAGE_ACCEPT}
+        accept="image/jpeg,image/png,image/webp,application/pdf,.pdf"
         multiple
         className="sr-only"
         onChange={handleSelect}
       />
       <p className="text-xs text-muted-foreground">
-        {IMAGE_HINT} · {files.length}/{max} foto
+        JPG, PNG, WEBP, atau PDF · Maksimal 3 MB per file · {files.length}/{max} file
       </p>
     </div>
   );
