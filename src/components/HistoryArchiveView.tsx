@@ -291,7 +291,7 @@ export function HistoryArchiveView({
                         <ExternalLink className="h-3.5 w-3.5" />
                       </a>
                     )}
-                    {item.isProjectArchived && !isApprover && (
+                    {item.isProjectArchived && (
                       <button
                         type="button"
                         onClick={() =>
@@ -335,7 +335,7 @@ export function HistoryArchiveView({
                           )}
                         </div>
 
-                        {isApprover && pkg.archivedAt && (
+                        {pkg.archivedAt && (
                           <button
                             type="button"
                             onClick={() =>
@@ -360,20 +360,22 @@ export function HistoryArchiveView({
                         {pkg.quotes.map((quote) => {
                           const vendor = vendorMap.get(quote.vendorId);
                           const isApproved = quote.status === 'approved';
+                          const isRejected = quote.status === 'rejected';
+                          const isArchived = Boolean(item.project.archivedAt || pkg.archivedAt || quote.archivedAt);
                           const quoteDocUrl = sanitizeExternalUrl(quote.originalQuoteUrl);
 
                           return (
                             <div
                               key={quote.id}
                               className={`flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between ${
-                                isApproved ? 'bg-[#eaf6ef]' : 'opacity-75'
+                                    isApproved ? 'bg-[#eaf6ef]' : 'opacity-75'
                               }`}
                             >
                               <div className="min-w-0 space-y-1">
                                 <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                                   <span
                                     className={`text-sm font-bold ${
-                                      isApproved
+                                      isApproved || !isRejected
                                         ? 'text-[#0a172e]'
                                         : 'line-through text-[#272422]/65'
                                     }`}
@@ -384,9 +386,17 @@ export function HistoryArchiveView({
                                     <span className="rounded-md bg-[#d9f0e3] px-2 py-0.5 text-[11px] font-bold text-[#145c39] whitespace-nowrap">
                                       ACC
                                     </span>
-                                  ) : (
+                                  ) : isRejected ? (
                                     <span className="rounded-md bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-700 whitespace-nowrap">
                                       Gugur
+                                    </span>
+                                  ) : isArchived ? (
+                                    <span className="rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900 whitespace-nowrap">
+                                      Diarsip
+                                    </span>
+                                  ) : (
+                                    <span className="rounded-md bg-gray-100 px-2 py-0.5 text-[11px] font-bold text-gray-700 whitespace-nowrap">
+                                      Belum dipilih
                                     </span>
                                   )}
                                   {isApproved && quote.approvedAt && (

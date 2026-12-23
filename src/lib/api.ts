@@ -115,7 +115,7 @@ export const procurementApi = {
     pic: string;
     description: string;
     chatContact: string;
-  }) => callGas<{ vendor: Vendor }>('addVendor', input),
+  }) => callGas<{ vendor: Vendor; category?: Category }>('addVendor', input),
 
   updateVendor: (input: {
     id: string;
@@ -125,7 +125,7 @@ export const procurementApi = {
     pic: string;
     description: string;
     chatContact: string;
-  }) => callGas<{ id: string }>('updateVendor', input),
+  }) => callGas<{ id: string; category?: Category }>('updateVendor', input),
 
   deleteVendor: (id: string) =>
     callGas<{ id: string }>('deleteVendor', { id }),

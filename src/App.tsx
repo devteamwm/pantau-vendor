@@ -45,7 +45,7 @@ type AuthGatePhase =
 function assertAttachmentUploaded(file?: File, url?: string) {
   if (file && !url) {
     throw new Error(
-      'File belum tersimpan ke Drive. Pastikan Code.gs terbaru sudah dipasang, setupSpreadsheet sudah dijalankan untuk memberi izin Drive, lalu deploy versi baru Apps Script.',
+      'File belum tersimpan ke Supabase Storage. Periksa konfigurasi Supabase dan bucket vendor-files.',
     );
   }
 }
@@ -64,7 +64,6 @@ export default function App() {
   const [refreshing, setRefreshing] = useState(false);
   const historyRequestVersion = useRef(0);
   const historyRequestInFlight = useRef(false);
-  const mutationRefreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('projects');
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('all');
@@ -107,7 +106,7 @@ export default function App() {
       setGatePhase('ready');
     } catch (err) {
       if (err instanceof ApiError) {
-        if (err.code === 'APPS_SCRIPT_NOT_CONFIGURED') {
+        if (err.code === 'SUPABASE_NOT_CONFIGURED') {
           setGateMessage(err.message);
           setGatePhase('unconfigured');
           return;
@@ -149,16 +148,6 @@ export default function App() {
     [],
   );
 
-  const refreshAfterMutation = useCallback(() => {
-    if (mutationRefreshTimer.current !== null) {
-      clearTimeout(mutationRefreshTimer.current);
-    }
-    mutationRefreshTimer.current = setTimeout(() => {
-      mutationRefreshTimer.current = null;
-      void loadBootstrap(false, false, true);
-    }, 3000);
-  }, [loadBootstrap]);
-
   const loadHistoryData = useCallback(async () => {
     if (historyRequestInFlight.current) return;
     historyRequestInFlight.current = true;
@@ -193,10 +182,6 @@ export default function App() {
       setHistoryData(null);
       setHistoryLoadError(null);
       if (!user) {
-        if (mutationRefreshTimer.current !== null) {
-          clearTimeout(mutationRefreshTimer.current);
-          mutationRefreshTimer.current = null;
-        }
         setData(null);
         setGatePhase('signed_out');
       } else {
@@ -235,10 +220,6 @@ export default function App() {
   };
 
   const handleSignOut = async () => {
-    if (mutationRefreshTimer.current !== null) {
-      clearTimeout(mutationRefreshTimer.current);
-      mutationRefreshTimer.current = null;
-    }
     await signOutUser();
     invalidateHistoryRequest();
     setData(null);
@@ -363,7 +344,6 @@ export default function App() {
         : [...current.categories, res.category],
     }));
     pushToast(`Kategori "${res.category.name}" berhasil ditambahkan.`);
-    refreshAfterMutation();
   };
 
   const handleDeleteCategory = async (id: string) => {
@@ -374,7 +354,6 @@ export default function App() {
     }));
     if (selectedCategoryId === id) setSelectedCategoryId('all');
     pushToast('Kategori berhasil dihapus.');
-    refreshAfterMutation();
   };
 
   const handleSaveProject = async (input: {
@@ -420,7 +399,6 @@ export default function App() {
       }));
       pushToast(`Proyek "${res.project.name}" berhasil ditambahkan.`);
     }
-    refreshAfterMutation();
   };
 
   const handleSaveVendor = async (input: {
@@ -433,7 +411,7 @@ export default function App() {
     chatContact: string;
   }) => {
     if (input.id) {
-      await procurementApi.updateVendor({
+      const res = await procurementApi.updateVendor({
         id: input.id,
         name: input.name,
         categoryId: input.categoryId,
@@ -444,6 +422,11 @@ export default function App() {
       });
       applyBootstrapUpdate((current) => ({
         ...current,
+        categories: res.category
+          ? current.categories.some((category) => category.id === res.category!.id)
+            ? current.categories
+            : [...current.categories, res.category!]
+          : current.categories,
         vendors: current.vendors.map((vendor) =>
           vendor.id === input.id
             ? {
@@ -469,11 +452,15 @@ export default function App() {
       });
       applyBootstrapUpdate((current) => ({
         ...current,
+        categories: res.category
+          ? current.categories.some((category) => category.id === res.category!.id)
+            ? current.categories
+            : [...current.categories, res.category!]
+          : current.categories,
         vendors: [...current.vendors, res.vendor],
       }));
       pushToast(`Vendor "${res.vendor.name}" berhasil didaftarkan.`);
     }
-    refreshAfterMutation();
   };
 
   const handleDeleteVendor = async (vendorId: string) => {
@@ -487,7 +474,6 @@ export default function App() {
       ),
     }));
     pushToast('Vendor berhasil dihapus.');
-    refreshAfterMutation();
   };
 
   const handleSaveQuote = async (input: {
@@ -537,7 +523,6 @@ export default function App() {
       }));
       pushToast('Penawaran vendor berhasil ditambahkan.');
     }
-    refreshAfterMutation();
   };
 
   const handleDeleteQuote = async (quoteId: string) => {
@@ -547,7 +532,6 @@ export default function App() {
       quotes: current.quotes.filter((quote) => quote.id !== quoteId),
     }));
     pushToast('Penawaran berhasil dihapus.');
-    refreshAfterMutation();
   };
 
   const handleApproveQuote = async (quoteId: string) => {
@@ -569,7 +553,6 @@ export default function App() {
       }),
     }));
     pushToast('Penawaran telah disetujui (ACC).');
-    refreshAfterMutation();
   };
 
   const handleCancelApproval = async (projectId: string, categoryId: string) => {
@@ -585,7 +568,6 @@ export default function App() {
       ),
     }));
     pushToast('Persetujuan paket berhasil dibatalkan.', 'info');
-    refreshAfterMutation();
   };
 
   const handleArchivePackage = async (projectId: string, categoryId: string) => {
@@ -623,13 +605,33 @@ export default function App() {
       };
     });
     pushToast('Paket pekerjaan berhasil diarsipkan ke History.');
-    refreshAfterMutation();
   };
 
   const handleUnarchivePackage = async (projectId: string, categoryId: string) => {
     await procurementApi.unarchivePackage(projectId, categoryId);
+    const restoredQuotes = historyData?.quotes
+      .filter((quote) => quote.projectId === projectId && quote.categoryId === categoryId)
+      .map((quote) => ({ ...quote, archivedAt: null, archivedBy: null })) ?? [];
+    applyBootstrapUpdate((current) => ({
+      ...current,
+      quotes: [
+        ...current.quotes.filter(
+          (quote) => quote.projectId !== projectId || quote.categoryId !== categoryId,
+        ),
+        ...restoredQuotes,
+      ],
+      archivedPackageProjectIds: (current.archivedPackageProjectIds ?? [])
+        .filter((id) => id !== projectId),
+    }));
+    setHistoryData((current) => current
+      ? {
+          projects: current.projects,
+          quotes: current.quotes.filter(
+            (quote) => quote.projectId !== projectId || quote.categoryId !== categoryId,
+          ),
+        }
+      : current);
     pushToast('Paket dikembalikan ke daftar proyek aktif.', 'info');
-    refreshAfterMutation();
   };
 
   const handleArchiveVendorQuote = async (quoteId: string) => {
@@ -641,7 +643,6 @@ export default function App() {
       ),
     }));
     pushToast('Vendor diarsipkan di Per Proyek dan tidak dimasukkan ke History.');
-    refreshAfterMutation();
   };
 
   const handleUnarchiveVendorQuote = async (quoteId: string) => {
@@ -653,7 +654,6 @@ export default function App() {
       ),
     }));
     pushToast('Vendor dikembalikan ke daftar penawaran aktif.', 'info');
-    refreshAfterMutation();
   };
 
   const handleArchiveProject = async (projectId: string) => {
@@ -689,7 +689,6 @@ export default function App() {
     });
     }
     pushToast('Proyek berhasil diarsipkan ke History.');
-    refreshAfterMutation();
   };
 
   const handleUnarchiveProject = async (projectId: string) => {
@@ -729,7 +728,6 @@ export default function App() {
       };
     });
     pushToast('Proyek dikembalikan ke daftar proyek aktif.', 'info');
-    refreshAfterMutation();
   };
 
   return (
@@ -819,10 +817,6 @@ export default function App() {
               type="button"
               disabled={refreshing}
               onClick={() => {
-                if (mutationRefreshTimer.current !== null) {
-                  clearTimeout(mutationRefreshTimer.current);
-                  mutationRefreshTimer.current = null;
-                }
                 void loadBootstrap(false, true);
               }}
               className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg border border-[#d6dae2] bg-white px-3.5 text-xs font-semibold text-[#272422]/80 transition-colors hover:bg-[#f7f8fa] disabled:opacity-50 whitespace-nowrap"
