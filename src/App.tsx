@@ -1024,6 +1024,7 @@ export default function App() {
               <HistoryPage
                 role={userProfile.role}
                 userNamesByEmail={data.userNamesByEmail}
+                reviews={reviews.snapshot}
                 history={historyData}
                 loading={historyLoading}
                 error={historyLoadError}
@@ -1036,7 +1037,6 @@ export default function App() {
                 onRestoreProject={handleUnarchiveProject}
                 onRestorePackage={handleUnarchivePackage}
                 onOpenProject={openProjectDetail}
-                onOpenVendor={openVendorDetail}
                 onNotify={pushToast}
               />
             }

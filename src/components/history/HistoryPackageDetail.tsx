@@ -4,7 +4,8 @@ import { StatusBadge } from '@/components/shared/StatusBadge';
 import { Button } from '@/components/ui/button';
 import { buildPackageTimeline } from '@/lib/history';
 import type { HistoryPackage } from '@/types/history';
-import type { Vendor } from '@/types/procurement';
+import type { Category, Vendor } from '@/types/procurement';
+import type { ReviewSnapshot } from '@/types/review';
 import { ActivityTimeline } from './ActivityTimeline';
 import { ArchiveBanner } from './ArchiveBanner';
 import { HistoryStatusBadge } from './HistoryStatusBadge';
@@ -15,21 +16,23 @@ import { SummaryCard } from './SummaryCard';
 interface HistoryPackageDetailProps {
   pkg: HistoryPackage;
   vendorMap: Map<string, Vendor>;
+  categories: Category[];
   userNamesByEmail: Record<string, string>;
+  reviews: ReviewSnapshot;
   canRestore: boolean;
   onRestore: () => void;
   onOpenProject: () => void;
-  onOpenVendor: (vendorId: string) => void;
 }
 
 export function HistoryPackageDetail({
   pkg,
   vendorMap,
+  categories,
   userNamesByEmail,
+  reviews,
   canRestore,
   onRestore,
   onOpenProject,
-  onOpenVendor,
 }: HistoryPackageDetailProps) {
   const timeline = useMemo(
     () => buildPackageTimeline(pkg, vendorMap, userNamesByEmail),
@@ -64,7 +67,7 @@ export function HistoryPackageDetail({
   return (
     <div className="space-y-6">
       <ArchiveBanner
-        subject={pkg.archivedSeparately ? 'Kategori' : 'Proyek'}
+        subject="Kategori"
         archivedAt={pkg.archivedAt}
         archivedBy={pkg.archivedBy}
         userNamesByEmail={userNamesByEmail}
@@ -85,7 +88,11 @@ export function HistoryPackageDetail({
           heading={<h2 className="text-lg font-bold text-primary">Vendor di kategori ini</h2>}
           quotes={pkg.quotes}
           vendorMap={vendorMap}
-          onOpenVendor={onOpenVendor}
+          categories={categories}
+          packageName={pkg.categoryName}
+          projectName={pkg.projectName}
+          userNamesByEmail={userNamesByEmail}
+          reviews={reviews}
         />
         <ActivityTimeline title="Riwayat proyek" events={timeline} />
       </div>

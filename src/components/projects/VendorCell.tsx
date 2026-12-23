@@ -5,23 +5,18 @@ import type { QuoteRow } from '@/types/project';
 
 interface VendorCellProps {
   row: QuoteRow;
-  onView: () => void;
 }
 
-export function VendorCell({ row, onView }: VendorCellProps) {
+export function VendorCell({ row }: VendorCellProps) {
   const { vendor, vendorArchived } = row;
   const whatsAppUrl = normalizeWhatsAppUrl(vendor?.chatContact);
 
   return (
     <div className="grid gap-0.5">
       <div className="flex flex-wrap items-center gap-1.5">
-        <button
-          type="button"
-          onClick={onView}
-          className="w-fit text-left text-xs font-semibold underline underline-offset-2 hover:opacity-80"
-        >
+        <span className="w-fit text-left text-xs font-semibold">
           {vendor?.name ?? 'Vendor tidak ditemukan'}
-        </button>
+        </span>
         {vendorArchived && <StatusBadge tone="archived">Arsip</StatusBadge>}
       </div>
       {vendor?.pic &&

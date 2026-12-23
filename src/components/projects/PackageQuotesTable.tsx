@@ -52,7 +52,7 @@ export function PackageQuotesTable({ rows, role, readOnly, handlers }: PackageQu
               className={cn(row.vendorArchived && 'opacity-60')}
             >
               <TableCell className="px-4 py-3">
-                <VendorCell row={row} onView={() => handlers.onViewVendor(row)} />
+                <VendorCell row={row} />
               </TableCell>
               <TableCell className="px-4">
                 <QuoteStatusText status={row.quote.status} />

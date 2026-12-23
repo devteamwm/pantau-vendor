@@ -7,7 +7,8 @@ import { buildProjectTimeline } from '@/lib/history';
 import { sanitizeExternalUrl } from '@/lib/formatters';
 import { formatActor } from '@/lib/user';
 import type { HistoryProject } from '@/types/history';
-import type { Vendor } from '@/types/procurement';
+import type { Category, Vendor } from '@/types/procurement';
+import type { ReviewSnapshot } from '@/types/review';
 import { ActivityTimeline } from './ActivityTimeline';
 import { ArchiveBanner } from './ArchiveBanner';
 import { HistoryStatusBadge } from './HistoryStatusBadge';
@@ -18,19 +19,21 @@ import { SummaryCard } from './SummaryCard';
 interface HistoryProjectDetailProps {
   item: HistoryProject;
   vendorMap: Map<string, Vendor>;
+  categories: Category[];
   userNamesByEmail: Record<string, string>;
+  reviews: ReviewSnapshot;
   canRestore: boolean;
   onRestore: () => void;
-  onOpenVendor: (vendorId: string) => void;
 }
 
 export function HistoryProjectDetail({
   item,
   vendorMap,
+  categories,
   userNamesByEmail,
+  reviews,
   canRestore,
   onRestore,
-  onOpenVendor,
 }: HistoryProjectDetailProps) {
   const { project, packages, approvedCount, status } = item;
   const timeline = useMemo(
@@ -85,7 +88,11 @@ export function HistoryProjectDetail({
                 heading={<PackageHeading pkg={pkg} vendorMap={vendorMap} />}
                 quotes={pkg.quotes}
                 vendorMap={vendorMap}
-                onOpenVendor={onOpenVendor}
+                categories={categories}
+                packageName={pkg.categoryName}
+                projectName={project.name}
+                userNamesByEmail={userNamesByEmail}
+                reviews={reviews}
               />
             ))
           )}

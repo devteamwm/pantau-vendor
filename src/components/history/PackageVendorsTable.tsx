@@ -10,8 +10,9 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { formatRupiahFull, normalizeWhatsAppUrl, sanitizeExternalUrl } from '@/lib/formatters';
-import type { Quote, Vendor } from '@/types/procurement';
-import { HistoryQuoteStatus } from './HistoryQuoteStatus';
+import type { Vendor } from '@/types/procurement';
+import type { QuoteRow } from '@/types/project';
+import { QuoteStageBadge } from '@/components/projects/QuoteStageBadge';
 
 const COLUMNS = ['Vendor', 'Nilai penawaran', 'Dokumen', 'Status'];
 
@@ -29,12 +30,11 @@ function VendorPic({ vendor }: { vendor: Vendor | undefined }) {
 }
 
 interface PackageVendorsTableProps {
-  quotes: Quote[];
-  vendorMap: Map<string, Vendor>;
-  onOpenVendor: (vendorId: string) => void;
+  rows: QuoteRow[];
+  onViewQuote: (quoteId: string) => void;
 }
 
-export function PackageVendorsTable({ quotes, vendorMap, onOpenVendor }: PackageVendorsTableProps) {
+export function PackageVendorsTable({ rows, onViewQuote }: PackageVendorsTableProps) {
   return (
     <Table>
       <TableHeader className="bg-muted">
@@ -47,16 +47,14 @@ export function PackageVendorsTable({ quotes, vendorMap, onOpenVendor }: Package
         </TableRow>
       </TableHeader>
       <TableBody>
-        {quotes.map((quote) => {
-          const vendor = vendorMap.get(quote.vendorId);
+        {rows.map((row) => {
+          const { quote, vendor } = row;
           const documentUrl = sanitizeExternalUrl(quote.originalQuoteUrl);
 
           return (
             <ClickableTableRow
               key={quote.id}
-              onActivate={() => {
-                if (vendor) onOpenVendor(vendor.id);
-              }}
+              onActivate={() => onViewQuote(quote.id)}
               aria-label={`Lihat detail vendor ${vendor?.name ?? 'tidak ditemukan'}`}
             >
               <TableCell className="px-4 py-3">
@@ -76,7 +74,7 @@ export function PackageVendorsTable({ quotes, vendorMap, onOpenVendor }: Package
                 )}
               </TableCell>
               <TableCell className="px-4">
-                <HistoryQuoteStatus status={quote.status} />
+                <QuoteStageBadge row={row} />
               </TableCell>
             </ClickableTableRow>
           );
