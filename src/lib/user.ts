@@ -14,7 +14,14 @@ export function getInitials(name: string): string {
     .join('');
 }
 
-export function formatActor(email: string | null | undefined): string {
+export function formatActor(
+  email: string | null | undefined,
+  userNamesByEmail?: Record<string, string>,
+): string {
+  const normalizedEmail = email?.trim().toLowerCase();
+  const fullName = normalizedEmail ? userNamesByEmail?.[normalizedEmail]?.trim() : undefined;
+  if (fullName) return fullName;
+
   const name = email?.split('@')[0]?.trim();
   return name || '—';
 }

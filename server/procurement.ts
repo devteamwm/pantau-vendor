@@ -308,15 +308,23 @@ function summarizeQuotes(projects: Row[], quotes: Row[]) {
 }
 
 async function bootstrap(userProfile: { email: string; name: string; role: Role }) {
-  const [categories, projects, vendors, quotes] = await Promise.all([
+  const [categories, projects, vendors, quotes, users] = await Promise.all([
     selectRows('categories'),
     selectRows('projects'),
     selectRows('vendors'),
     selectRows('quotes'),
+    selectRows('users', { select: 'email,name' }),
   ]);
+  const userNamesByEmail: Record<string, string> = {};
+  for (const user of users) {
+    const email = clean(user.email).toLowerCase();
+    const name = clean(user.name);
+    if (email && name) userNamesByEmail[email] = name;
+  }
   const summary = summarizeQuotes(projects, quotes);
   return {
     userProfile,
+    userNamesByEmail,
     categories,
     projects: await Promise.all(projects.map(presentProject)),
     vendors,
@@ -350,12 +358,40 @@ async function executeAction(
   if (action === 'getHistoryData') return historyData();
 
   if (action === 'addCategory') {
+    requireRole(user.role, 'requester');
     const name = clean(payload.name);
     if (!name) throw new RequestError('Nama kategori wajib diisi.', 'VALIDATION_ERROR', 400);
     const existing = (await selectRows('categories')).find((category) => clean(category.name).toLowerCase() === name.toLowerCase());
     return { category: existing ?? await insertRow('categories', { id: id('cat'), name, createdAt: now() }) };
   }
+  if (action === 'updateCategory') {
+    requireRole(user.role, 'requester');
+    const categoryId = clean(payload.id);
+    const name = clean(payload.name);
+    if (!categoryId || !name) {
+      throw new RequestError('Nama kategori wajib diisi.', 'VALIDATION_ERROR', 400);
+    }
+
+    const categories = await selectRows('categories');
+    if (!categories.some((category) => clean(category.id) === categoryId)) {
+      throw new RequestError('Kategori tidak ditemukan.', 'CATEGORY_NOT_FOUND', 404);
+    }
+    if (categories.some(
+      (category) =>
+        clean(category.id) !== categoryId &&
+        clean(category.name).toLowerCase() === name.toLowerCase(),
+    )) {
+      throw new RequestError('Nama kategori sudah digunakan.', 'DUPLICATE_CATEGORY', 409);
+    }
+
+    const [category] = await patchRows('categories', { id: `eq.${categoryId}` }, { name });
+    if (!category) {
+      throw new RequestError('Kategori tidak ditemukan.', 'CATEGORY_NOT_FOUND', 404);
+    }
+    return { category };
+  }
   if (action === 'deleteCategory') {
+    requireRole(user.role, 'requester');
     const categoryId = clean(payload.id);
     if ((await selectRows('vendors', { categoryId: `eq.${categoryId}`, limit: '1' })).length) {
       throw new RequestError('Kategori tidak dapat dihapus karena masih digunakan oleh vendor.', 'CATEGORY_IN_USE', 409);
@@ -545,7 +581,7 @@ async function executeAction(
 }
 
 const ALLOWED_ACTIONS = new Set([
-  'verifyAndBootstrap', 'getHistoryData', 'addCategory', 'deleteCategory', 'addProject', 'updateProject',
+  'verifyAndBootstrap', 'getHistoryData', 'addCategory', 'updateCategory', 'deleteCategory', 'addProject', 'updateProject',
   'addVendor', 'updateVendor', 'deleteVendor', 'addQuote', 'updateQuote', 'deleteQuote', 'approveQuote',
   'cancelApproval', 'archivePackage', 'unarchivePackage', 'archiveVendorQuote', 'unarchiveVendorQuote',
   'archiveProject', 'unarchiveProject',

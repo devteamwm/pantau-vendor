@@ -19,6 +19,7 @@ const COLUMN_COUNT = COLUMNS.length + 1;
 
 interface HistoryProjectsTableProps {
   items: HistoryProject[];
+  userNamesByEmail: Record<string, string>;
   emptyMessage: string;
   canRestore: boolean;
   onView: (item: HistoryProject) => void;
@@ -27,6 +28,7 @@ interface HistoryProjectsTableProps {
 
 export function HistoryProjectsTable({
   items,
+  userNamesByEmail,
   emptyMessage,
   canRestore,
   onView,
@@ -66,7 +68,9 @@ export function HistoryProjectsTable({
               <TableCell className="px-4 text-xs tabular-nums">
                 {formatNumericDateId(item.project.archivedAt)}
               </TableCell>
-              <TableCell className="px-4 text-xs">{formatActor(item.project.archivedBy)}</TableCell>
+              <TableCell className="px-4 text-xs">
+                {formatActor(item.project.archivedBy, userNamesByEmail)}
+              </TableCell>
               <TableCell className="px-4">
                 <HistoryRowActions
                   onView={() => onView(item)}

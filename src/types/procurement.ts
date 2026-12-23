@@ -66,6 +66,7 @@ export interface VendorHistorySummary {
 
 export interface BootstrapData {
   userProfile: UserProfile;
+  userNamesByEmail: Record<string, string>;
   categories: Category[];
   projects: Project[];
   vendors: Vendor[];

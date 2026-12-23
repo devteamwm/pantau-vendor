@@ -19,12 +19,19 @@ import { HistoryPackagesTable } from './HistoryPackagesTable';
 
 interface HistoryPackagesTabProps {
   items: HistoryPackage[];
+  userNamesByEmail: Record<string, string>;
   canRestore: boolean;
   onView: (item: HistoryPackage) => void;
   onRestore: (item: HistoryPackage) => void;
 }
 
-export function HistoryPackagesTab({ items, canRestore, onView, onRestore }: HistoryPackagesTabProps) {
+export function HistoryPackagesTab({
+  items,
+  userNamesByEmail,
+  canRestore,
+  onView,
+  onRestore,
+}: HistoryPackagesTabProps) {
   const { filters, pagination, setFilter } = useFilteredPagination(
     items,
     INITIAL_PACKAGE_FILTERS,
@@ -57,6 +64,7 @@ export function HistoryPackagesTab({ items, canRestore, onView, onRestore }: His
       <PaginatedTable pagination={pagination} className="rounded-lg border">
         <HistoryPackagesTable
           items={pagination.pageItems}
+          userNamesByEmail={userNamesByEmail}
           emptyMessage={emptyMessage}
           canRestore={canRestore}
           onView={onView}

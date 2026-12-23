@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { CheckCircle2, X } from 'lucide-react';
+import { Navigate, Route, Routes, useMatch, useNavigate } from 'react-router-dom';
 import { SignInScreen, StatusGateScreen } from './components/AuthGateScreens';
 import { AppLayout } from './components/layout/AppLayout';
 import { NotificationCenter } from './components/notifications/NotificationCenter';
@@ -16,7 +17,6 @@ import { ProjectDetailPage } from './pages/ProjectDetailPage';
 import { ProjectsPage } from './pages/ProjectsPage';
 import { VendorDetailPage } from './pages/VendorDetailPage';
 import { VendorsPage } from './pages/VendorsPage';
-import { updateCategoryDummy } from './services/categoryDummy';
 import type { HistoryDetailTarget } from './types/history';
 import type { HeaderCrumb } from './types/layout';
 import type { NotificationKind } from './types/notification';
@@ -45,6 +45,13 @@ type AuthGatePhase =
   | 'unregistered'
   | 'unconfigured';
 
+const TAB_PATHS: Record<ActiveTab, string> = {
+  projects: '/projects',
+  vendors: '/vendors',
+  categories: '/categories',
+  history: '/history',
+};
+
 function assertAttachmentUploaded(file?: File, url?: string) {
   if (file && !url) {
     throw new Error(
@@ -54,6 +61,23 @@ function assertAttachmentUploaded(file?: File, url?: string) {
 }
 
 export default function App() {
+  const navigate = useNavigate();
+  const projectListRoute = useMatch('/projects');
+  const projectDetailRoute = useMatch('/projects/:projectId');
+  const vendorListRoute = useMatch('/vendors');
+  const vendorDetailRoute = useMatch('/vendors/:vendorId');
+  const categoriesRoute = useMatch('/categories');
+  const historyRoute = useMatch('/history');
+  const activeTab: ActiveTab = categoriesRoute
+    ? 'categories'
+    : historyRoute
+      ? 'history'
+      : vendorListRoute || vendorDetailRoute
+        ? 'vendors'
+        : 'projects';
+  const selectedProjectId = projectDetailRoute?.params.projectId ?? null;
+  const selectedVendorId = vendorDetailRoute?.params.vendorId ?? null;
+
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [gatePhase, setGatePhase] = useState<AuthGatePhase>('initializing');
   const [gateMessage, setGateMessage] = useState<string | undefined>(undefined);
@@ -69,9 +93,6 @@ export default function App() {
   const historyRequestInFlight = useRef(false);
   const mutationRefreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const [activeTab, setActiveTab] = useState<ActiveTab>('projects');
-  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
-  const [selectedVendorId, setSelectedVendorId] = useState<string | null>(null);
   const [historyDetail, setHistoryDetail] = useState<HistoryDetailTarget | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
@@ -250,8 +271,7 @@ export default function App() {
     setHistoryData(null);
     setHistoryLoadError(null);
     setHistoryDetail(null);
-    setSelectedProjectId(null);
-    setSelectedVendorId(null);
+    navigate(TAB_PATHS.projects, { replace: true });
     setGatePhase('signed_out');
   };
 
@@ -307,28 +327,28 @@ export default function App() {
   };
 
   const handleNavigate = (tab: ActiveTab) => {
-    setActiveTab(tab);
-    setSelectedProjectId(null);
-    setSelectedVendorId(null);
     setHistoryDetail(null);
+    navigate(TAB_PATHS[tab]);
   };
 
   const openProjectDetail = (projectId: string) => {
-    setActiveTab('projects');
-    setSelectedProjectId(projectId);
-    setSelectedVendorId(null);
     setHistoryDetail(null);
+    navigate(`${TAB_PATHS.projects}/${encodeURIComponent(projectId)}`);
+  };
+
+  const openVendorDetail = (vendorId: string) => {
+    navigate(`${TAB_PATHS.vendors}/${encodeURIComponent(vendorId)}`);
   };
 
   const resolveBreadcrumbs = (): HeaderCrumb[] | undefined => {
     if (activeTab === 'projects' && selectedProject) {
       return [
-        { label: 'Proyek', onClick: () => setSelectedProjectId(null) },
+        { label: 'Proyek', onClick: () => navigate(TAB_PATHS.projects) },
         { label: 'Detail Proyek' },
       ];
     }
     if (activeTab === 'vendors' && selectedVendor) {
-      return [{ label: 'Vendor', onClick: () => setSelectedVendorId(null) }, { label: 'Detail Vendor' }];
+      return [{ label: 'Vendor', onClick: () => navigate(TAB_PATHS.vendors) }, { label: 'Detail Vendor' }];
     }
     if (activeTab === 'history' && historyDetail) {
       return [{ label: 'History', onClick: () => setHistoryDetail(null) }, { label: 'Detail History' }];
@@ -383,14 +403,14 @@ export default function App() {
   };
 
   const handleUpdateCategory = async (id: string, name: string) => {
-    const updated = await updateCategoryDummy(id, name);
+    const res = await procurementApi.updateCategory(id, name);
     applyBootstrapUpdate((current) => ({
       ...current,
       categories: current.categories.map((category) =>
-        category.id === id ? { ...category, name: updated.name } : category,
+        category.id === id ? res.category : category,
       ),
     }));
-    pushToast(`Kategori "${updated.name}" berhasil diperbarui.`);
+    pushToast(`Kategori "${res.category.name}" berhasil diperbarui.`);
   };
 
   const handleSaveProject = async (input: ProjectFormValues) => {
@@ -804,8 +824,6 @@ export default function App() {
   const projectDetailActions: ProjectDetailActions = {
     saveProject: handleSaveProject,
     saveQuote: handleSaveQuote,
-    createVendor: handleCreateVendor,
-    createCategory: handleCreateCategory,
     deleteQuote: handleDeleteQuote,
     archiveQuote: handleArchiveVendorQuote,
     restoreQuote: handleUnarchiveVendorQuote,
@@ -838,102 +856,129 @@ export default function App() {
         onNavigate={handleNavigate}
         onSignOut={() => void handleSignOut()}
       >
-        {activeTab === 'categories' && (
-          <CategoriesPage
-            role={userProfile.role}
-            categories={categories}
-            vendors={vendors}
-            onAdd={handleAddCategory}
-            onUpdate={handleUpdateCategory}
-            onDelete={handleDeleteCategory}
-            onNotify={pushToast}
+        <Routes>
+          <Route
+            path="/categories"
+            element={
+              <CategoriesPage
+                role={userProfile.role}
+                categories={categories}
+                vendors={vendors}
+                onAdd={handleAddCategory}
+                onUpdate={handleUpdateCategory}
+                onDelete={handleDeleteCategory}
+                onNotify={pushToast}
+              />
+            }
           />
-        )}
-
-        {activeTab === 'projects' &&
-          (selectedProject ? (
-            <ProjectDetailPage
-              key={selectedProject.id}
-              role={userProfile.role}
-              project={selectedProject}
-              activeProjects={activeProjects}
-              categories={categories}
-              vendors={vendors}
-              quotes={quotes}
-              history={history}
-              reviews={reviews.snapshot}
-              actions={projectDetailActions}
-              onNotify={pushToast}
-            />
-          ) : (
-            <ProjectsPage
-              role={userProfile.role}
-              projects={projects}
-              quotes={quotes}
-              vendors={vendors}
-              categories={categories}
-              history={history}
-              onView={setSelectedProjectId}
-              onSaveProject={handleSaveProject}
-              onArchiveProject={handleArchiveProject}
-              onRestoreProject={handleUnarchiveProject}
-              onNotify={pushToast}
-            />
-          ))}
-
-        {activeTab === 'vendors' &&
-          (selectedVendor ? (
-            <VendorDetailPage
-              key={selectedVendor.id}
-              role={userProfile.role}
-              currentUserEmail={userProfile.email}
-              vendor={selectedVendor}
-              categories={categories}
-              projects={projects}
-              quotes={quotes}
-              historyQuotes={historyData?.quotes ?? null}
-              historyLoading={historyLoading}
-              historyError={historyLoadError}
-              onLoadHistory={requestHistoryData}
-              onSave={handleSaveVendor}
-              onCreateCategory={handleCreateCategory}
-              onOpenProject={openProjectDetail}
-              onNotify={pushToast}
-            />
-          ) : (
-            <VendorsPage
-              role={userProfile.role}
-              vendors={vendors}
-              categories={categories}
-              projects={projects}
-              quotes={quotes}
-              vendorHistorySummaries={data.vendorHistorySummaries}
-              onSave={handleSaveVendor}
-              onDelete={handleDeleteVendor}
-              onCreateCategory={handleCreateCategory}
-              onView={setSelectedVendorId}
-              onNotify={pushToast}
-            />
-          ))}
-
-        {activeTab === 'history' && (
-          <HistoryPage
-            role={userProfile.role}
-            history={historyData}
-            loading={historyLoading}
-            error={historyLoadError}
-            categories={categories}
-            vendors={vendors}
-            detail={historyDetail}
-            onOpenDetail={setHistoryDetail}
-            onCloseDetail={() => setHistoryDetail(null)}
-            onRetry={requestHistoryData}
-            onRestoreProject={handleUnarchiveProject}
-            onRestorePackage={handleUnarchivePackage}
-            onOpenProject={openProjectDetail}
-            onNotify={pushToast}
+          <Route
+            path="/projects"
+            element={
+              <ProjectsPage
+                role={userProfile.role}
+                projects={projects}
+                quotes={quotes}
+                vendors={vendors}
+                categories={categories}
+                history={history}
+                onView={openProjectDetail}
+                onSaveProject={handleSaveProject}
+                onArchiveProject={handleArchiveProject}
+                onRestoreProject={handleUnarchiveProject}
+                onNotify={pushToast}
+              />
+            }
           />
-        )}
+          <Route
+            path="/projects/:projectId"
+            element={
+              selectedProject ? (
+                <ProjectDetailPage
+                  key={selectedProject.id}
+                  role={userProfile.role}
+                  project={selectedProject}
+                  activeProjects={activeProjects}
+                  categories={categories}
+                  vendors={vendors}
+                  quotes={quotes}
+                  history={history}
+                  reviews={reviews.snapshot}
+                  actions={projectDetailActions}
+                  onNotify={pushToast}
+                />
+              ) : (
+                <Navigate to={TAB_PATHS.projects} replace />
+              )
+            }
+          />
+          <Route
+            path="/vendors"
+            element={
+              <VendorsPage
+                role={userProfile.role}
+                vendors={vendors}
+                categories={categories}
+                projects={projects}
+                quotes={quotes}
+                vendorHistorySummaries={data.vendorHistorySummaries}
+                onSave={handleSaveVendor}
+                onDelete={handleDeleteVendor}
+                onCreateCategory={handleCreateCategory}
+                onView={openVendorDetail}
+                onNotify={pushToast}
+              />
+            }
+          />
+          <Route
+            path="/vendors/:vendorId"
+            element={
+              selectedVendor ? (
+                <VendorDetailPage
+                  key={selectedVendor.id}
+                  role={userProfile.role}
+                  currentUserEmail={userProfile.email}
+                  vendor={selectedVendor}
+                  categories={categories}
+                  projects={projects}
+                  quotes={quotes}
+                  historyQuotes={historyData?.quotes ?? null}
+                  historyLoading={historyLoading}
+                  historyError={historyLoadError}
+                  onLoadHistory={requestHistoryData}
+                  onSave={handleSaveVendor}
+                  onCreateCategory={handleCreateCategory}
+                  onOpenProject={openProjectDetail}
+                  onNotify={pushToast}
+                />
+              ) : (
+                <Navigate to={TAB_PATHS.vendors} replace />
+              )
+            }
+          />
+          <Route
+            path="/history"
+            element={
+              <HistoryPage
+                role={userProfile.role}
+                userNamesByEmail={data.userNamesByEmail}
+                history={historyData}
+                loading={historyLoading}
+                error={historyLoadError}
+                categories={categories}
+                vendors={vendors}
+                detail={historyDetail}
+                onOpenDetail={setHistoryDetail}
+                onCloseDetail={() => setHistoryDetail(null)}
+                onRetry={requestHistoryData}
+                onRestoreProject={handleUnarchiveProject}
+                onRestorePackage={handleUnarchivePackage}
+                onOpenProject={openProjectDetail}
+                onNotify={pushToast}
+              />
+            }
+          />
+          <Route path="*" element={<Navigate to={TAB_PATHS.projects} replace />} />
+        </Routes>
       </AppLayout>
 
       {toasts.length > 0 && (

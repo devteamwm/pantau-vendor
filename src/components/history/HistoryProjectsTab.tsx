@@ -15,12 +15,19 @@ import { HistoryProjectsTable } from './HistoryProjectsTable';
 
 interface HistoryProjectsTabProps {
   items: HistoryProject[];
+  userNamesByEmail: Record<string, string>;
   canRestore: boolean;
   onView: (item: HistoryProject) => void;
   onRestore: (item: HistoryProject) => void;
 }
 
-export function HistoryProjectsTab({ items, canRestore, onView, onRestore }: HistoryProjectsTabProps) {
+export function HistoryProjectsTab({
+  items,
+  userNamesByEmail,
+  canRestore,
+  onView,
+  onRestore,
+}: HistoryProjectsTabProps) {
   const { filters, pagination, setFilter } = useFilteredPagination(
     items,
     INITIAL_HISTORY_FILTERS,
@@ -51,6 +58,7 @@ export function HistoryProjectsTab({ items, canRestore, onView, onRestore }: His
       <PaginatedTable pagination={pagination} className="rounded-lg border">
         <HistoryProjectsTable
           items={pagination.pageItems}
+          userNamesByEmail={userNamesByEmail}
           emptyMessage={emptyMessage}
           canRestore={canRestore}
           onView={onView}

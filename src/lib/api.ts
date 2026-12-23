@@ -84,6 +84,9 @@ export const procurementApi = {
   addCategory: (name: string) =>
     callGas<{ category: Category }>('addCategory', { name }),
 
+  updateCategory: (id: string, name: string) =>
+    callGas<{ category: Category }>('updateCategory', { id, name }),
+
   deleteCategory: (id: string) =>
     callGas<{ id: string }>('deleteCategory', { id }),
 

@@ -14,6 +14,8 @@ interface FormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
+  description?: ReactNode;
+  headerClassName?: string;
   onSubmit: () => void;
   submitting?: boolean;
   submitLabel?: string;
@@ -25,6 +27,8 @@ export function FormDialog({
   open,
   onOpenChange,
   title,
+  description,
+  headerClassName,
   onSubmit,
   submitting = false,
   submitLabel = 'Simpan',
@@ -41,9 +45,11 @@ export function FormDialog({
       <DialogContent
         className={cn('max-h-[90vh] gap-5 overflow-y-auto sm:max-w-xl', contentClassName)}
       >
-        <DialogHeader className="text-center sm:text-center">
+        <DialogHeader className={cn('text-center sm:text-center', headerClassName)}>
           <DialogTitle className="text-xl font-bold">{title}</DialogTitle>
-          <DialogDescription className="sr-only">{title}</DialogDescription>
+          <DialogDescription className={description ? undefined : 'sr-only'}>
+            {description ?? title}
+          </DialogDescription>
         </DialogHeader>
         <Separator />
         <form onSubmit={handleSubmit} className="grid gap-5">

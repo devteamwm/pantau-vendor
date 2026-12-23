@@ -305,13 +305,10 @@ export function ProjectDetailPage({
             open={quoteForm.open}
             onOpenChange={quoteForm.setOpen}
             quote={quoteForm.item}
-            defaultProjectId={project.id}
+            project={project}
             vendors={vendors}
-            projects={activeProjects}
             categories={categories}
             onSubmit={actions.saveQuote}
-            onCreateVendor={actions.createVendor}
-            onCreateCategory={actions.createCategory}
           />
         </>
       )}

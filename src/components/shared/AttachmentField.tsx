@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { ExternalLink, Link2, RefreshCw, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,6 +16,7 @@ interface AttachmentFieldProps {
   locked?: boolean;
   linkPlaceholder: string;
   linkHint: string;
+  variant?: 'tabs' | 'stacked';
 }
 
 export function AttachmentField({
@@ -25,7 +27,10 @@ export function AttachmentField({
   locked = false,
   linkPlaceholder,
   linkHint,
+  variant = 'tabs',
 }: AttachmentFieldProps) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   if (!value.replace && existingUrl) {
     const { title, subtitle } = describeAttachmentUrl(existingUrl);
     const safeUrl = sanitizeExternalUrl(existingUrl);
@@ -65,6 +70,39 @@ export function AttachmentField({
             ? 'Dokumen dikunci karena penawaran sudah di-ACC.'
             : 'Tekan Ganti untuk memakai tautan atau file lain.'}
         </p>
+      </div>
+    );
+  }
+
+  if (variant === 'stacked') {
+    return (
+      <div className="grid gap-2">
+        <Input
+          id={`${id}-link`}
+          value={value.link}
+          onChange={(event) => {
+            onChange({ ...value, mode: 'link', link: event.target.value, file: null });
+            if (fileInputRef.current) fileInputRef.current.value = '';
+          }}
+          placeholder={linkPlaceholder}
+          className="h-11"
+        />
+        <Input
+          ref={fileInputRef}
+          id={`${id}-file`}
+          type="file"
+          accept={ATTACHMENT_ACCEPT}
+          className="h-10 py-1.5"
+          onChange={(event) => {
+            const file = event.target.files?.[0] ?? null;
+            onChange({
+              ...value,
+              mode: file ? 'upload' : 'link',
+              link: file ? '' : value.link,
+              file,
+            });
+          }}
+        />
       </div>
     );
   }

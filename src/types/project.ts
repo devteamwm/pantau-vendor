@@ -1,7 +1,6 @@
 import type { AckStatus } from './ack';
 import type { Category, Project, Quote, QuoteStatus, Vendor } from './procurement';
 import type { ReviewFormValues } from './review';
-import type { VendorFormValues } from './vendor';
 
 export type QuoteStage = 'pending' | 'on_review' | 'approved' | 'rejected';
 
@@ -84,8 +83,6 @@ export interface QuoteRowHandlers {
 export interface ProjectDetailActions {
   saveProject: (values: ProjectFormValues) => Promise<void>;
   saveQuote: (values: QuoteFormValues) => Promise<void>;
-  createVendor: (values: VendorFormValues) => Promise<Vendor>;
-  createCategory: (name: string) => Promise<Category>;
   deleteQuote: (quoteId: string) => Promise<void>;
   archiveQuote: (quoteId: string) => Promise<void>;
   restoreQuote: (quoteId: string) => Promise<void>;

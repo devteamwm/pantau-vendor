@@ -5,10 +5,19 @@ export function withVendorCounts(categories: Category[], vendors: Vendor[]): Cat
   vendors.forEach((vendor) => {
     counts.set(vendor.categoryId, (counts.get(vendor.categoryId) ?? 0) + 1);
   });
-  return categories.map((category) => ({
-    ...category,
-    vendorCount: counts.get(category.id) ?? 0,
-  }));
+  return categories
+    .map((category, index) => ({ category, index }))
+    .sort((a, b) => {
+      const byCreatedAt =
+        Date.parse(b.category.createdAt) - Date.parse(a.category.createdAt);
+      return Number.isNaN(byCreatedAt) || byCreatedAt === 0
+        ? b.index - a.index
+        : byCreatedAt;
+    })
+    .map(({ category }) => ({
+      ...category,
+      vendorCount: counts.get(category.id) ?? 0,
+    }));
 }
 
 export function isDuplicateCategoryName(

@@ -29,6 +29,7 @@ import type {
 
 interface HistoryPageProps {
   role: UserRole;
+  userNamesByEmail: Record<string, string>;
   history: HistoryData | null;
   loading: boolean;
   error: string | null;
@@ -46,6 +47,7 @@ interface HistoryPageProps {
 
 export function HistoryPage({
   role,
+  userNamesByEmail,
   history,
   error,
   categories,
@@ -150,6 +152,7 @@ export function HistoryPage({
         {view === 'projects' ? (
           <HistoryProjectsTab
             items={projects}
+            userNamesByEmail={userNamesByEmail}
             canRestore={canRestore}
             onView={(item) => onOpenDetail({ kind: 'project', projectId: item.project.id })}
             onRestore={requestProjectRestore}
@@ -157,6 +160,7 @@ export function HistoryPage({
         ) : (
           <HistoryPackagesTab
             items={packages}
+            userNamesByEmail={userNamesByEmail}
             canRestore={canRestore}
             onView={(item) =>
               onOpenDetail({

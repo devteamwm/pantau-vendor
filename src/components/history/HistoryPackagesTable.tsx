@@ -18,6 +18,7 @@ const COLUMN_COUNT = COLUMNS.length + 1;
 
 interface HistoryPackagesTableProps {
   items: HistoryPackage[];
+  userNamesByEmail: Record<string, string>;
   emptyMessage: string;
   canRestore: boolean;
   onView: (item: HistoryPackage) => void;
@@ -26,6 +27,7 @@ interface HistoryPackagesTableProps {
 
 export function HistoryPackagesTable({
   items,
+  userNamesByEmail,
   emptyMessage,
   canRestore,
   onView,
@@ -62,7 +64,9 @@ export function HistoryPackagesTable({
               <TableCell className="px-4 text-xs tabular-nums">
                 {formatNumericDateId(item.archivedAt)}
               </TableCell>
-              <TableCell className="px-4 text-xs">{formatActor(item.archivedBy)}</TableCell>
+              <TableCell className="px-4 text-xs">
+                {formatActor(item.archivedBy, userNamesByEmail)}
+              </TableCell>
               <TableCell className="px-4">
                 <HistoryRowActions
                   onView={() => onView(item)}
