@@ -1,6 +1,5 @@
 import { Archive, ArchiveRestore, Pencil } from 'lucide-react';
 import { AckStatusBadge } from '@/components/shared/AckStatusBadge';
-import { ClickableTableRow } from '@/components/shared/ClickableTableRow';
 import { RowActionButton } from '@/components/shared/RowActionButton';
 import { TABLE_HEAD_CLASS } from '@/components/shared/tableStyles';
 import {
@@ -15,7 +14,6 @@ import { cn } from '@/lib/utils';
 import type { ProjectListItem } from '@/types/project';
 
 const COLUMNS = ['Nama proyek', 'Kategori', 'Disetujui', 'Status'];
-const COLUMN_COUNT = COLUMNS.length + 1;
 
 interface ProjectsTableProps {
   items: ProjectListItem[];
@@ -36,6 +34,8 @@ export function ProjectsTable({
   onArchive,
   onRestore,
 }: ProjectsTableProps) {
+  const columnCount = COLUMNS.length + Number(canManage);
+
   return (
     <Table>
       <TableHeader className="bg-muted">
@@ -45,14 +45,14 @@ export function ProjectsTable({
               {column}
             </TableHead>
           ))}
-          <TableHead className={cn(TABLE_HEAD_CLASS, 'w-56')}>Aksi</TableHead>
+          {canManage && <TableHead className={cn(TABLE_HEAD_CLASS, 'w-56')}>Aksi</TableHead>}
         </TableRow>
       </TableHeader>
       <TableBody>
         {items.length === 0 ? (
           <TableRow>
             <TableCell
-              colSpan={COLUMN_COUNT}
+              colSpan={columnCount}
               className="h-24 text-center text-sm text-muted-foreground"
             >
               {emptyMessage}
@@ -84,10 +84,10 @@ export function ProjectsTable({
               <TableCell className="px-4">
                 {item.ready ? <AckStatusBadge status={item.status} /> : '—'}
               </TableCell>
-              <TableCell className="px-4" onClick={(event) => event.stopPropagation()}>
-                <div className="flex items-center gap-1.5">
-                  {canManage &&
-                    (item.project.archivedAt ? (
+              {canManage && (
+                <TableCell className="px-4" onClick={(event) => event.stopPropagation()}>
+                  <div className="flex items-center gap-1.5">
+                    {item.project.archivedAt ? (
                       <RowActionButton
                         icon={ArchiveRestore}
                         label="Pulihkan"
@@ -102,9 +102,10 @@ export function ProjectsTable({
                           onClick={() => onArchive(item)}
                         />
                       </>
-                    ))}
-                </div>
-              </TableCell>
+                    )}
+                  </div>
+                </TableCell>
+              )}
             </TableRow>
           ))
         )}

@@ -15,7 +15,6 @@ import type { HistoryPackage } from '@/types/history';
 import { HistoryRowActions } from './HistoryRowActions';
 
 const COLUMNS = ['Kategori', 'Proyek', 'Vendor', 'Diarsipkan', 'Oleh'];
-const COLUMN_COUNT = COLUMNS.length + 1;
 
 interface HistoryPackagesTableProps {
   items: HistoryPackage[];
@@ -34,6 +33,8 @@ export function HistoryPackagesTable({
   onView,
   onRestore,
 }: HistoryPackagesTableProps) {
+  const columnCount = COLUMNS.length + Number(canRestore);
+
   return (
     <Table>
       <TableHeader className="bg-muted">
@@ -43,14 +44,14 @@ export function HistoryPackagesTable({
               {column}
             </TableHead>
           ))}
-          <TableHead className={cn(TABLE_HEAD_CLASS, 'w-44')}>Aksi</TableHead>
+          {canRestore && <TableHead className={cn(TABLE_HEAD_CLASS, 'w-44')}>Aksi</TableHead>}
         </TableRow>
       </TableHeader>
       <TableBody>
         {items.length === 0 ? (
           <TableRow>
             <TableCell
-              colSpan={COLUMN_COUNT}
+              colSpan={columnCount}
               className="h-24 text-center text-sm text-muted-foreground"
             >
               {emptyMessage}
@@ -81,11 +82,13 @@ export function HistoryPackagesTable({
               <TableCell className="px-4 text-xs">
                 {formatActor(item.archivedBy, userNamesByEmail)}
               </TableCell>
-              <TableCell className="px-4" onClick={(event) => event.stopPropagation()}>
-                <HistoryRowActions
-                  onRestore={canRestore && !item.projectArchived ? () => onRestore(item) : undefined}
-                />
-              </TableCell>
+              {canRestore && (
+                <TableCell className="px-4" onClick={(event) => event.stopPropagation()}>
+                  <HistoryRowActions
+                    onRestore={!item.projectArchived ? () => onRestore(item) : undefined}
+                  />
+                </TableCell>
+              )}
             </TableRow>
           ))
         )}

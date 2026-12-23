@@ -13,8 +13,6 @@ import {
 import { cn } from '@/lib/utils';
 import type { CategorySummary } from '@/types/procurement';
 
-const COLUMN_COUNT = 3;
-
 interface CategoriesTableProps {
   categories: CategorySummary[];
   emptyMessage: string;
@@ -32,20 +30,22 @@ export function CategoriesTable({
   onEdit,
   onDelete,
 }: CategoriesTableProps) {
+  const columnCount = 2 + Number(canManage);
+
   return (
     <Table>
       <TableHeader className="bg-muted">
         <TableRow>
           <TableHead className={TABLE_HEAD_CLASS}>Nama kategori</TableHead>
           <TableHead className={TABLE_HEAD_CLASS}>Vendor terdaftar</TableHead>
-          <TableHead className={cn(TABLE_HEAD_CLASS, 'w-56')}>Aksi</TableHead>
+          {canManage && <TableHead className={cn(TABLE_HEAD_CLASS, 'w-56')}>Aksi</TableHead>}
         </TableRow>
       </TableHeader>
       <TableBody>
         {categories.length === 0 ? (
           <TableRow>
             <TableCell
-              colSpan={COLUMN_COUNT}
+              colSpan={columnCount}
               className="h-24 text-center text-sm text-muted-foreground"
             >
               {emptyMessage}
@@ -62,21 +62,21 @@ export function CategoriesTable({
               <TableCell className="px-4 text-xs tabular-nums">
                 {category.vendorCount} vendor
               </TableCell>
-              <TableCell className="px-4">
-                <div className="flex items-center gap-1.5">
-                  <RowActionButton icon={Eye} label="Lihat" onClick={() => onView(category)} />
-                  {canManage && (
+              {canManage && (
+                <TableCell className="px-4">
+                  <div className="flex items-center gap-1.5">
+                    <RowActionButton icon={Eye} label="Lihat" onClick={() => onView(category)} />
                     <RowActionButton icon={Pencil} label="Edit" onClick={() => onEdit(category)} />
-                  )}
-                  {canManage && category.vendorCount === 0 && (
-                    <RowActionButton
-                      icon={Trash2}
-                      label="Hapus"
-                      onClick={() => onDelete(category)}
-                    />
-                  )}
-                </div>
-              </TableCell>
+                    {category.vendorCount === 0 && (
+                      <RowActionButton
+                        icon={Trash2}
+                        label="Hapus"
+                        onClick={() => onDelete(category)}
+                      />
+                    )}
+                  </div>
+                </TableCell>
+              )}
             </ClickableTableRow>
           ))
         )}

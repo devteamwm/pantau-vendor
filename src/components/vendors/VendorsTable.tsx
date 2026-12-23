@@ -38,7 +38,7 @@ export function VendorsTable({
   onDelete,
 }: VendorsTableProps) {
   const columns = showCategory ? COLUMNS : COLUMNS.filter((column) => column !== CATEGORY_COLUMN);
-  const columnCount = columns.length + 1;
+  const columnCount = columns.length + Number(canManage);
 
   return (
     <Table>
@@ -49,7 +49,7 @@ export function VendorsTable({
               {column}
             </TableHead>
           ))}
-          <TableHead className={cn(TABLE_HEAD_CLASS, 'w-56')}>Aksi</TableHead>
+          {canManage && <TableHead className={cn(TABLE_HEAD_CLASS, 'w-56')}>Aksi</TableHead>}
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -95,20 +95,26 @@ export function VendorsTable({
                 <TableCell className="px-4">
                   <VendorOfferBadges item={item} />
                 </TableCell>
-                <TableCell className="px-4" onClick={(event) => event.stopPropagation()}>
-                  <div className="flex items-center gap-1.5">
-                    {canManage && onEdit && (
-                      <RowActionButton icon={Pencil} label="Edit" onClick={() => onEdit(vendor)} />
-                    )}
-                    {canManage && onDelete && !item.hasQuotes && (
-                      <RowActionButton
-                        icon={Trash2}
-                        label="Hapus"
-                        onClick={() => onDelete(vendor)}
-                      />
-                    )}
-                  </div>
-                </TableCell>
+                {canManage && (
+                  <TableCell className="px-4" onClick={(event) => event.stopPropagation()}>
+                    <div className="flex items-center gap-1.5">
+                      {onEdit && (
+                        <RowActionButton
+                          icon={Pencil}
+                          label="Edit"
+                          onClick={() => onEdit(vendor)}
+                        />
+                      )}
+                      {onDelete && !item.hasQuotes && (
+                        <RowActionButton
+                          icon={Trash2}
+                          label="Hapus"
+                          onClick={() => onDelete(vendor)}
+                        />
+                      )}
+                    </div>
+                  </TableCell>
+                )}
               </TableRow>
             );
           })

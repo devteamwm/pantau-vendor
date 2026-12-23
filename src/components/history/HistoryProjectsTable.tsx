@@ -16,7 +16,6 @@ import { HistoryRowActions } from './HistoryRowActions';
 import { HistoryStatusBadge } from './HistoryStatusBadge';
 
 const COLUMNS = ['Proyek', 'Kategori', 'Disetujui', 'Status', 'Diarsipkan', 'Oleh'];
-const COLUMN_COUNT = COLUMNS.length + 1;
 
 interface HistoryProjectsTableProps {
   items: HistoryProject[];
@@ -35,6 +34,8 @@ export function HistoryProjectsTable({
   onView,
   onRestore,
 }: HistoryProjectsTableProps) {
+  const columnCount = COLUMNS.length + Number(canRestore);
+
   return (
     <Table>
       <TableHeader className="bg-muted">
@@ -44,14 +45,14 @@ export function HistoryProjectsTable({
               {column}
             </TableHead>
           ))}
-          <TableHead className={cn(TABLE_HEAD_CLASS, 'w-44')}>Aksi</TableHead>
+          {canRestore && <TableHead className={cn(TABLE_HEAD_CLASS, 'w-44')}>Aksi</TableHead>}
         </TableRow>
       </TableHeader>
       <TableBody>
         {items.length === 0 ? (
           <TableRow>
             <TableCell
-              colSpan={COLUMN_COUNT}
+              colSpan={columnCount}
               className="h-24 text-center text-sm text-muted-foreground"
             >
               {emptyMessage}
@@ -85,11 +86,11 @@ export function HistoryProjectsTable({
               <TableCell className="px-4 text-xs">
                 {formatActor(item.project.archivedBy, userNamesByEmail)}
               </TableCell>
-              <TableCell className="px-4" onClick={(event) => event.stopPropagation()}>
-                <HistoryRowActions
-                  onRestore={canRestore ? () => onRestore(item) : undefined}
-                />
-              </TableCell>
+              {canRestore && (
+                <TableCell className="px-4" onClick={(event) => event.stopPropagation()}>
+                  <HistoryRowActions onRestore={() => onRestore(item)} />
+                </TableCell>
+              )}
             </TableRow>
           ))
         )}
