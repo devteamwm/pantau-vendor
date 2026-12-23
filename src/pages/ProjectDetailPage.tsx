@@ -188,8 +188,8 @@ export function ProjectDetailPage({
       label: 'Status',
       value: <AckStatusBadge status={getAckStatus(approvedCount, packages.length)} />,
     },
-    { label: 'Paket', value: `${packages.length} paket` },
-    { label: 'Disetujui', value: `${approvedCount} paket` },
+    { label: 'Kategori', value: `${packages.length} kategori` },
+    { label: 'Disetujui', value: `${approvedCount} kategori` },
     {
       label: 'Lembar perbandingan',
       value: sheetUrl ? (

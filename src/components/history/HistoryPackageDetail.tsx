@@ -62,25 +62,25 @@ export function HistoryPackageDetail({
   return (
     <div className="space-y-6">
       <ArchiveBanner
-        subject={pkg.archivedSeparately ? 'Paket' : 'Proyek'}
+        subject={pkg.archivedSeparately ? 'Kategori' : 'Proyek'}
         archivedAt={pkg.archivedAt}
         archivedBy={pkg.archivedBy}
         userNamesByEmail={userNamesByEmail}
       />
 
       <PageHeader
-        eyebrow={`DETAIL PAKET / ${pkg.projectName.toUpperCase()}`}
+        eyebrow={`DETAIL KATEGORI / ${pkg.projectName.toUpperCase()}`}
         title={pkg.categoryName}
         badge={<StatusBadge tone="archived">Arsip</StatusBadge>}
         description={`Proyek ${pkg.projectName}`}
         action={canRestore ? <RestoreHeaderButton onClick={onRestore} /> : undefined}
       />
 
-      <SummaryCard title="Ringkasan paket" items={summary} />
+      <SummaryCard title="Ringkasan kategori" items={summary} />
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <PackageVendorsCard
-          heading={<h2 className="text-lg font-bold text-primary">Vendor di paket ini</h2>}
+          heading={<h2 className="text-lg font-bold text-primary">Vendor di kategori ini</h2>}
           quotes={pkg.quotes}
           vendorMap={vendorMap}
         />

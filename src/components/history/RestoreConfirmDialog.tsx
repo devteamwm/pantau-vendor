@@ -10,9 +10,9 @@ function describeRestore(target: RestoreTarget) {
     };
   }
   return {
-    title: 'Pulihkan Paket',
-    description: `Paket "${target.item.categoryName}" pada proyek "${target.item.projectName}" akan dikembalikan ke daftar paket aktif.`,
-    confirmLabel: 'Pulihkan Paket',
+    title: 'Pulihkan Kategori',
+    description: `Kategori "${target.item.categoryName}" pada proyek "${target.item.projectName}" akan dikembalikan ke daftar kategori aktif.`,
+    confirmLabel: 'Pulihkan Kategori',
   };
 }
 

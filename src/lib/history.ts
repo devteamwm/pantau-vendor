@@ -178,7 +178,7 @@ function packageArchiveEvents(
   return [
     {
       id: `${pkg.key}:archived`,
-      title: `Paket ${pkg.categoryName} diarsipkan`,
+      title: `Kategori ${pkg.categoryName} diarsipkan`,
       at: pkg.archivedAt,
       actor: formatActor(pkg.archivedBy, userNamesByEmail),
     },

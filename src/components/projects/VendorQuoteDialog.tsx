@@ -76,7 +76,7 @@ export function VendorQuoteDialog({
             {vendor?.name ?? 'Vendor tidak ditemukan'}
           </DialogTitle>
           <DialogDescription>
-            Paket {packageName} · {projectName}
+            Kategori {packageName} · {projectName}
           </DialogDescription>
         </DialogHeader>
         <Separator />

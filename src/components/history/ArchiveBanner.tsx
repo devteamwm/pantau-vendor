@@ -2,7 +2,7 @@ import { formatNumericDateId } from '@/lib/formatters';
 import { formatActor } from '@/lib/user';
 
 interface ArchiveBannerProps {
-  subject: 'Proyek' | 'Paket';
+  subject: 'Proyek' | 'Kategori';
   archivedAt: string | null;
   archivedBy: string | null;
   userNamesByEmail: Record<string, string>;

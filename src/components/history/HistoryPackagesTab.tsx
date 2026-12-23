@@ -42,15 +42,15 @@ export function HistoryPackagesTab({
 
   const emptyMessage = hasActiveHistoryFilters(filters)
     ? HISTORY_FILTERED_EMPTY_MESSAGE
-    : 'Belum ada paket yang diarsipkan.';
+    : 'Belum ada kategori yang diarsipkan.';
 
   return (
-    <DataCard title="Paket diarsipkan">
+    <DataCard title="Kategori diarsipkan">
       <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_11rem_11rem]">
         <SearchInput
           value={filters.query}
           onChange={(value) => setFilter('query', value)}
-          placeholder="Cari paket..."
+          placeholder="Cari kategori..."
         />
         <FilterSelect
           label="Proyek"

@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils';
 import type { HistoryPackage } from '@/types/history';
 import { HistoryRowActions } from './HistoryRowActions';
 
-const COLUMNS = ['Paket', 'Proyek', 'Vendor', 'Diarsipkan', 'Oleh'];
+const COLUMNS = ['Kategori', 'Proyek', 'Vendor', 'Diarsipkan', 'Oleh'];
 const COLUMN_COUNT = COLUMNS.length + 1;
 
 interface HistoryPackagesTableProps {

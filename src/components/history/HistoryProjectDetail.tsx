@@ -39,8 +39,8 @@ export function HistoryProjectDetail({
 
   const summary = [
     { label: 'Status', value: <HistoryStatusBadge status={status} /> },
-    { label: 'Paket', value: `${packages.length} paket` },
-    { label: 'Disetujui', value: `${approvedCount} paket` },
+    { label: 'Kategori', value: `${packages.length} kategori` },
+    { label: 'Disetujui', value: `${approvedCount} kategori` },
     {
       label: 'Lembar perbandingan',
       value: sheetUrl ? (
@@ -75,7 +75,7 @@ export function HistoryProjectDetail({
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="space-y-4">
           {packages.length === 0 ? (
-            <StatePanel message="Proyek ini belum memiliki paket." />
+            <StatePanel message="Proyek ini belum memiliki kategori." />
           ) : (
             packages.map((pkg) => (
               <PackageVendorsCard

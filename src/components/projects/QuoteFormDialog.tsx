@@ -61,8 +61,8 @@ export function QuoteFormDialog({
     (category) => category.id === selectedVendor?.categoryId,
   )?.name;
   const vendorCategoryHint = selectedVendor
-    ? `Paket mengikuti kategori vendor, mis. ${vendorCategoryName ?? 'kategori vendor'}`
-    : 'Paket mengikuti kategori vendor, mis. Gorden';
+    ? `Kategori pekerjaan mengikuti kategori vendor, mis. ${vendorCategoryName ?? 'kategori vendor'}`
+    : 'Kategori pekerjaan mengikuti kategori vendor, mis. Gorden';
 
   const handleSubmit = async () => {
     if (!vendorId) {

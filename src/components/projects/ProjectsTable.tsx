@@ -13,7 +13,7 @@ import {
 import { cn } from '@/lib/utils';
 import type { ProjectListItem } from '@/types/project';
 
-const COLUMNS = ['Nama proyek', 'Paket', 'Disetujui', 'Status'];
+const COLUMNS = ['Nama proyek', 'Kategori', 'Disetujui', 'Status'];
 const COLUMN_COUNT = COLUMNS.length + 1;
 
 interface ProjectsTableProps {
@@ -62,10 +62,10 @@ export function ProjectsTable({
             <TableRow key={item.project.id}>
               <TableCell className="px-4 py-3 text-xs font-semibold">{item.project.name}</TableCell>
               <TableCell className="px-4 text-xs tabular-nums">
-                {item.ready ? `${item.packageCount} paket` : '—'}
+                {item.ready ? `${item.packageCount} kategori` : '—'}
               </TableCell>
               <TableCell className="px-4 text-xs tabular-nums">
-                {item.ready ? `${item.approvedCount} paket` : '—'}
+                {item.ready ? `${item.approvedCount} kategori` : '—'}
               </TableCell>
               <TableCell className="px-4">
                 {item.ready ? <AckStatusBadge status={item.status} /> : '—'}

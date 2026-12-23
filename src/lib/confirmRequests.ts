@@ -20,9 +20,9 @@ export const confirmRequests = {
   }),
 
   archivePackage: (category: string, project: string, onConfirm: Run): ConfirmRequest => ({
-    title: 'Arsipkan Paket',
-    description: `Paket "${category}" untuk proyek "${project}" akan dipindahkan ke History.`,
-    confirmLabel: 'Arsipkan Paket',
+    title: 'Arsipkan Kategori',
+    description: `Kategori "${category}" untuk proyek "${project}" akan dipindahkan ke History.`,
+    confirmLabel: 'Arsipkan Kategori',
     tone: 'warning',
     onConfirm,
   }),
@@ -59,8 +59,8 @@ export const confirmRequests = {
   ): ConfirmRequest => ({
     title: 'ACC Penawaran',
     description: previousWinner
-      ? `Vendor "${vendor}" akan menjadi pemenang paket "${category}". Vendor "${previousWinner}" berubah menjadi Gugur.`
-      : `Vendor "${vendor}" akan menjadi pemenang paket "${category}". Vendor lain di paket ini otomatis Gugur.`,
+      ? `Vendor "${vendor}" akan menjadi pemenang kategori "${category}". Vendor "${previousWinner}" berubah menjadi Gugur.`
+      : `Vendor "${vendor}" akan menjadi pemenang kategori "${category}". Vendor lain di kategori ini otomatis Gugur.`,
     confirmLabel: 'Setujui (ACC)',
     tone: 'primary',
     onConfirm,
@@ -68,7 +68,7 @@ export const confirmRequests = {
 
   cancelApproval: (category: string, onConfirm: Run): ConfirmRequest => ({
     title: 'Batalkan ACC',
-    description: `Persetujuan paket "${category}" akan dibatalkan dan semua vendor di paket ini kembali Pending.`,
+    description: `Persetujuan kategori "${category}" akan dibatalkan dan semua vendor di kategori ini kembali Pending.`,
     confirmLabel: 'Batalkan ACC',
     tone: 'warning',
     onConfirm,

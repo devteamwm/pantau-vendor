@@ -25,7 +25,7 @@ export function buildNotifications(
   const readAllTime = readState.readAllAt ? new Date(readState.readAllAt).getTime() : 0;
 
   const describeTarget = (projectId: string, categoryId: string) =>
-    `paket ${categoryNames.get(categoryId) ?? 'Lainnya'} proyek ${projectNames.get(projectId) ?? 'tidak ditemukan'}`;
+    `kategori ${categoryNames.get(categoryId) ?? 'Lainnya'} proyek ${projectNames.get(projectId) ?? 'tidak ditemukan'}`;
 
   const quoteDrafts = quotes.flatMap((quote): NotificationDraft[] => {
     const vendorName = vendorNames.get(quote.vendorId) ?? 'Vendor';

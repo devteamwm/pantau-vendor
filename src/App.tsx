@@ -373,7 +373,7 @@ export default function App() {
     vendors.find((vendor) => vendor.id === vendorId)?.name ?? 'vendor ini';
 
   const categoryNameOf = (categoryId: string) =>
-    categories.find((category) => category.id === categoryId)?.name ?? 'paket';
+    categories.find((category) => category.id === categoryId)?.name ?? 'kategori';
 
   const handleCreateCategory = async (name: string) => {
     const res = await procurementApi.addCategory(name);
@@ -631,12 +631,12 @@ export default function App() {
       ...activityContext(
         projectId,
         categoryId,
-        `Persetujuan paket ${categoryNameOf(categoryId)} dibatalkan`,
+        `Persetujuan kategori ${categoryNameOf(categoryId)} dibatalkan`,
         'approval_cancelled',
       ),
       quoteIds,
     });
-    pushToast('Persetujuan paket berhasil dibatalkan.', 'info');
+    pushToast('Persetujuan kategori berhasil dibatalkan.', 'info');
     refreshAfterMutation();
   };
 
@@ -689,7 +689,7 @@ export default function App() {
         quotes: [...historyQuotes.values()],
       };
     });
-    pushToast('Paket pekerjaan berhasil diarsipkan ke History.');
+    pushToast('Kategori pekerjaan berhasil diarsipkan ke History.');
     refreshAfterMutation();
   };
 
@@ -717,7 +717,7 @@ export default function App() {
         quotes: remainingQuotes,
       };
     });
-    pushToast('Paket dikembalikan ke daftar proyek aktif.', 'info');
+    pushToast('Kategori dikembalikan ke daftar proyek aktif.', 'info');
     refreshAfterMutation();
   };
 

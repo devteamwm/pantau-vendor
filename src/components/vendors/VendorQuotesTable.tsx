@@ -13,7 +13,7 @@ import type { VendorQuoteRow } from '@/types/vendor';
 import { QuoteStatusText } from './QuoteStatusText';
 import { VendorQuoteStatusBadges } from './VendorQuoteStatusBadges';
 
-const COLUMNS = ['Proyek', 'Paket', 'Nilai', 'Status penawaran', 'Status', 'Tanggal'];
+const COLUMNS = ['Proyek', 'Kategori', 'Nilai', 'Status penawaran', 'Status', 'Tanggal'];
 
 interface VendorQuotesTableProps {
   rows: VendorQuoteRow[];

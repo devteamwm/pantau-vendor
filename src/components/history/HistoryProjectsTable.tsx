@@ -14,7 +14,7 @@ import type { HistoryProject } from '@/types/history';
 import { HistoryRowActions } from './HistoryRowActions';
 import { HistoryStatusBadge } from './HistoryStatusBadge';
 
-const COLUMNS = ['Proyek', 'Paket', 'Disetujui', 'Status', 'Diarsipkan', 'Oleh'];
+const COLUMNS = ['Proyek', 'Kategori', 'Disetujui', 'Status', 'Diarsipkan', 'Oleh'];
 const COLUMN_COUNT = COLUMNS.length + 1;
 
 interface HistoryProjectsTableProps {
@@ -60,8 +60,8 @@ export function HistoryProjectsTable({
           items.map((item) => (
             <TableRow key={item.project.id}>
               <TableCell className="px-4 py-3 text-xs font-semibold">{item.project.name}</TableCell>
-              <TableCell className="px-4 text-xs tabular-nums">{item.packages.length} paket</TableCell>
-              <TableCell className="px-4 text-xs tabular-nums">{item.approvedCount} paket</TableCell>
+              <TableCell className="px-4 text-xs tabular-nums">{item.packages.length} kategori</TableCell>
+              <TableCell className="px-4 text-xs tabular-nums">{item.approvedCount} kategori</TableCell>
               <TableCell className="px-4">
                 <HistoryStatusBadge status={item.status} />
               </TableCell>

@@ -8,13 +8,13 @@ import { ALL_FILTER_VALUE, type FilterOption } from './filters';
 import { PROJECT_STATUS_OPTIONS } from './projects';
 
 export const HISTORY_DESCRIPTION =
-  'Proyek dan paket yang diarsipkan. Hanya Requester yang dapat memulihkan.';
+  'Proyek dan kategori yang diarsipkan. Hanya Requester yang dapat memulihkan.';
 
 export const HISTORY_FILTERED_EMPTY_MESSAGE = 'Tidak ada data yang cocok dengan filter.';
 
 export const HISTORY_VIEW_TABS: { key: HistoryView; label: string }[] = [
   { key: 'projects', label: 'Proyek' },
-  { key: 'packages', label: 'Paket' },
+  { key: 'packages', label: 'Kategori' },
 ];
 
 export const HISTORY_STATUS_OPTIONS: FilterOption<HistoryStatusFilter>[] = [
