@@ -1,4 +1,5 @@
-import { Pencil, Trash2 } from 'lucide-react';
+import { Eye, Pencil, Trash2 } from 'lucide-react';
+import { ClickableTableRow } from '@/components/shared/ClickableTableRow';
 import { RowActionButton } from '@/components/shared/RowActionButton';
 import { TABLE_HEAD_CLASS } from '@/components/shared/tableStyles';
 import {
@@ -12,10 +13,13 @@ import {
 import { cn } from '@/lib/utils';
 import type { CategorySummary } from '@/types/procurement';
 
+const COLUMN_COUNT = 3;
+
 interface CategoriesTableProps {
   categories: CategorySummary[];
   emptyMessage: string;
-  readOnly: boolean;
+  canManage: boolean;
+  onView: (category: CategorySummary) => void;
   onEdit: (category: CategorySummary) => void;
   onDelete: (category: CategorySummary) => void;
 }
@@ -23,26 +27,25 @@ interface CategoriesTableProps {
 export function CategoriesTable({
   categories,
   emptyMessage,
-  readOnly,
+  canManage,
+  onView,
   onEdit,
   onDelete,
 }: CategoriesTableProps) {
-  const columnCount = readOnly ? 2 : 3;
-
   return (
     <Table>
       <TableHeader className="bg-muted">
         <TableRow>
           <TableHead className={TABLE_HEAD_CLASS}>Nama kategori</TableHead>
           <TableHead className={TABLE_HEAD_CLASS}>Vendor terdaftar</TableHead>
-          {!readOnly && <TableHead className={cn(TABLE_HEAD_CLASS, 'w-40')}>Aksi</TableHead>}
+          <TableHead className={cn(TABLE_HEAD_CLASS, 'w-56')}>Aksi</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         {categories.length === 0 ? (
           <TableRow>
             <TableCell
-              colSpan={columnCount}
+              colSpan={COLUMN_COUNT}
               className="h-24 text-center text-sm text-muted-foreground"
             >
               {emptyMessage}
@@ -50,26 +53,31 @@ export function CategoriesTable({
           </TableRow>
         ) : (
           categories.map((category) => (
-            <TableRow key={category.id}>
+            <ClickableTableRow
+              key={category.id}
+              onActivate={() => onView(category)}
+              aria-label={`Lihat detail kategori ${category.name}`}
+            >
               <TableCell className="px-4 text-xs font-semibold">{category.name}</TableCell>
               <TableCell className="px-4 text-xs tabular-nums">
                 {category.vendorCount} vendor
               </TableCell>
-              {!readOnly && (
-                <TableCell className="px-4">
-                  <div className="flex items-center gap-1.5">
+              <TableCell className="px-4">
+                <div className="flex items-center gap-1.5">
+                  <RowActionButton icon={Eye} label="Lihat" onClick={() => onView(category)} />
+                  {canManage && (
                     <RowActionButton icon={Pencil} label="Edit" onClick={() => onEdit(category)} />
-                    {category.vendorCount === 0 && (
-                      <RowActionButton
-                        icon={Trash2}
-                        label="Hapus"
-                        onClick={() => onDelete(category)}
-                      />
-                    )}
-                  </div>
-                </TableCell>
-              )}
-            </TableRow>
+                  )}
+                  {canManage && category.vendorCount === 0 && (
+                    <RowActionButton
+                      icon={Trash2}
+                      label="Hapus"
+                      onClick={() => onDelete(category)}
+                    />
+                  )}
+                </div>
+              </TableCell>
+            </ClickableTableRow>
           ))
         )}
       </TableBody>

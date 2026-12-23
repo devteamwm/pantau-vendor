@@ -9,16 +9,21 @@ interface PackageVendorsCardProps {
   heading: ReactNode;
   quotes: Quote[];
   vendorMap: Map<string, Vendor>;
+  onOpenVendor: (vendorId: string) => void;
 }
 
-export function PackageVendorsCard({ heading, quotes, vendorMap }: PackageVendorsCardProps) {
+export function PackageVendorsCard({ heading, quotes, vendorMap, onOpenVendor }: PackageVendorsCardProps) {
   const pagination = usePagination(quotes);
 
   return (
     <section className="overflow-hidden rounded-xl border bg-card">
       <div className="px-5 py-4">{heading}</div>
       <PaginatedTable pagination={pagination} className="border-t">
-        <PackageVendorsTable quotes={pagination.pageItems} vendorMap={vendorMap} />
+        <PackageVendorsTable
+          quotes={pagination.pageItems}
+          vendorMap={vendorMap}
+          onOpenVendor={onOpenVendor}
+        />
       </PaginatedTable>
     </section>
   );

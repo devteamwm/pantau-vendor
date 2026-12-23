@@ -1,4 +1,5 @@
 import { Eye, Pencil, Trash2 } from 'lucide-react';
+import { ClickableTableRow } from '@/components/shared/ClickableTableRow';
 import { RowActionButton } from '@/components/shared/RowActionButton';
 import { TABLE_HEAD_CLASS } from '@/components/shared/tableStyles';
 import {
@@ -15,31 +16,36 @@ import type { VendorListItem } from '@/types/vendor';
 import { VendorContact } from './VendorContact';
 import { VendorOfferBadges } from './VendorOfferBadges';
 
-const COLUMNS = ['Vendor', 'Kategori', 'Kontak & Chat', 'Penawaran'];
-const COLUMN_COUNT = COLUMNS.length + 1;
+const CATEGORY_COLUMN = 'Kategori';
+const COLUMNS = ['Vendor', CATEGORY_COLUMN, 'Kontak & Chat', 'Penawaran'];
 
 interface VendorsTableProps {
   items: VendorListItem[];
   emptyMessage: string;
   canManage: boolean;
+  showCategory?: boolean;
   onView: (vendor: Vendor) => void;
-  onEdit: (vendor: Vendor) => void;
-  onDelete: (vendor: Vendor) => void;
+  onEdit?: (vendor: Vendor) => void;
+  onDelete?: (vendor: Vendor) => void;
 }
 
 export function VendorsTable({
   items,
   emptyMessage,
   canManage,
+  showCategory = true,
   onView,
   onEdit,
   onDelete,
 }: VendorsTableProps) {
+  const columns = showCategory ? COLUMNS : COLUMNS.filter((column) => column !== CATEGORY_COLUMN);
+  const columnCount = columns.length + 1;
+
   return (
     <Table>
       <TableHeader className="bg-muted">
         <TableRow>
-          {COLUMNS.map((column) => (
+          {columns.map((column) => (
             <TableHead key={column} className={TABLE_HEAD_CLASS}>
               {column}
             </TableHead>
@@ -51,7 +57,7 @@ export function VendorsTable({
         {items.length === 0 ? (
           <TableRow>
             <TableCell
-              colSpan={COLUMN_COUNT}
+              colSpan={columnCount}
               className="h-24 text-center text-sm text-muted-foreground"
             >
               {emptyMessage}
@@ -61,7 +67,11 @@ export function VendorsTable({
           items.map((item) => {
             const { vendor } = item;
             return (
-              <TableRow key={vendor.id}>
+              <ClickableTableRow
+                key={vendor.id}
+                onActivate={() => onView(vendor)}
+                aria-label={`Lihat detail vendor ${vendor.name}`}
+              >
                 <TableCell className="px-4 py-3">
                   <p className="text-xs font-semibold">{vendor.name}</p>
                   {vendor.description && (
@@ -70,7 +80,7 @@ export function VendorsTable({
                     </p>
                   )}
                 </TableCell>
-                <TableCell className="px-4 text-xs">{item.categoryName}</TableCell>
+                {showCategory && <TableCell className="px-4 text-xs">{item.categoryName}</TableCell>}
                 <TableCell className="px-4">
                   <VendorContact vendor={vendor} />
                 </TableCell>
@@ -80,10 +90,10 @@ export function VendorsTable({
                 <TableCell className="px-4">
                   <div className="flex items-center gap-1.5">
                     <RowActionButton icon={Eye} label="Lihat" onClick={() => onView(vendor)} />
-                    {canManage && (
+                    {canManage && onEdit && (
                       <RowActionButton icon={Pencil} label="Edit" onClick={() => onEdit(vendor)} />
                     )}
-                    {canManage && !item.hasQuotes && (
+                    {canManage && onDelete && !item.hasQuotes && (
                       <RowActionButton
                         icon={Trash2}
                         label="Hapus"
@@ -92,7 +102,7 @@ export function VendorsTable({
                     )}
                   </div>
                 </TableCell>
-              </TableRow>
+              </ClickableTableRow>
             );
           })
         )}

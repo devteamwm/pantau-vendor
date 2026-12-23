@@ -1,4 +1,5 @@
 import { TABLE_HEAD_CLASS } from '@/components/shared/tableStyles';
+import { ClickableTableRow } from '@/components/shared/ClickableTableRow';
 import { Button } from '@/components/ui/button';
 import {
   Table,
@@ -45,7 +46,11 @@ export function VendorQuotesTable({ rows, emptyMessage, onOpenProject }: VendorQ
           </TableRow>
         ) : (
           rows.map((row) => (
-            <TableRow key={row.quote.id}>
+            <ClickableTableRow
+              key={row.quote.id}
+              onActivate={() => onOpenProject(row.quote.projectId)}
+              aria-label={`Lihat detail proyek ${row.projectName}`}
+            >
               <TableCell className="px-4">
                 <Button
                   type="button"
@@ -69,7 +74,7 @@ export function VendorQuotesTable({ rows, emptyMessage, onOpenProject }: VendorQ
               <TableCell className="px-4 text-xs tabular-nums">
                 {formatNumericDateId(row.quote.createdAt)}
               </TableCell>
-            </TableRow>
+            </ClickableTableRow>
           ))
         )}
       </TableBody>

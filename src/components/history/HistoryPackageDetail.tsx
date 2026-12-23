@@ -19,6 +19,7 @@ interface HistoryPackageDetailProps {
   canRestore: boolean;
   onRestore: () => void;
   onOpenProject: () => void;
+  onOpenVendor: (vendorId: string) => void;
 }
 
 export function HistoryPackageDetail({
@@ -28,6 +29,7 @@ export function HistoryPackageDetail({
   canRestore,
   onRestore,
   onOpenProject,
+  onOpenVendor,
 }: HistoryPackageDetailProps) {
   const timeline = useMemo(
     () => buildPackageTimeline(pkg, vendorMap, userNamesByEmail),
@@ -83,6 +85,7 @@ export function HistoryPackageDetail({
           heading={<h2 className="text-lg font-bold text-primary">Vendor di kategori ini</h2>}
           quotes={pkg.quotes}
           vendorMap={vendorMap}
+          onOpenVendor={onOpenVendor}
         />
         <ActivityTimeline title="Riwayat proyek" events={timeline} />
       </div>

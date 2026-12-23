@@ -21,6 +21,7 @@ interface HistoryProjectDetailProps {
   userNamesByEmail: Record<string, string>;
   canRestore: boolean;
   onRestore: () => void;
+  onOpenVendor: (vendorId: string) => void;
 }
 
 export function HistoryProjectDetail({
@@ -29,6 +30,7 @@ export function HistoryProjectDetail({
   userNamesByEmail,
   canRestore,
   onRestore,
+  onOpenVendor,
 }: HistoryProjectDetailProps) {
   const { project, packages, approvedCount, status } = item;
   const timeline = useMemo(
@@ -83,6 +85,7 @@ export function HistoryProjectDetail({
                 heading={<PackageHeading pkg={pkg} vendorMap={vendorMap} />}
                 quotes={pkg.quotes}
                 vendorMap={vendorMap}
+                onOpenVendor={onOpenVendor}
               />
             ))
           )}

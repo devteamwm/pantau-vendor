@@ -1,4 +1,5 @@
 import { TextLink } from '@/components/shared/TextLink';
+import { ClickableTableRow } from '@/components/shared/ClickableTableRow';
 import { TABLE_HEAD_CLASS } from '@/components/shared/tableStyles';
 import {
   Table,
@@ -44,7 +45,12 @@ export function PackageQuotesTable({ rows, role, readOnly, handlers }: PackageQu
           const documentUrl = sanitizeExternalUrl(row.quote.originalQuoteUrl);
 
           return (
-            <TableRow key={row.quote.id} className={cn(row.vendorArchived && 'opacity-60')}>
+            <ClickableTableRow
+              key={row.quote.id}
+              onActivate={() => handlers.onViewVendor(row)}
+              aria-label={`Lihat detail vendor ${row.vendor?.name ?? 'tidak ditemukan'}`}
+              className={cn(row.vendorArchived && 'opacity-60')}
+            >
               <TableCell className="px-4 py-3">
                 <VendorCell row={row} onView={() => handlers.onViewVendor(row)} />
               </TableCell>
@@ -71,7 +77,7 @@ export function PackageQuotesTable({ rows, role, readOnly, handlers }: PackageQu
                   <QuoteRowActions row={row} role={role} handlers={handlers} />
                 </TableCell>
               )}
-            </TableRow>
+            </ClickableTableRow>
           );
         })}
       </TableBody>

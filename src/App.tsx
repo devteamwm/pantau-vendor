@@ -12,6 +12,7 @@ import { getQuoteStage } from './lib/quotes';
 import { getReviewAspectLabel } from './lib/reviews';
 import { formatActor } from './lib/user';
 import { CategoriesPage } from './pages/CategoriesPage';
+import { CategoryDetailPage } from './pages/CategoryDetailPage';
 import { HistoryPage } from './pages/HistoryPage';
 import { ProjectDetailPage } from './pages/ProjectDetailPage';
 import { ProjectsPage } from './pages/ProjectsPage';
@@ -67,16 +68,19 @@ export default function App() {
   const vendorListRoute = useMatch('/vendors');
   const vendorDetailRoute = useMatch('/vendors/:vendorId');
   const categoriesRoute = useMatch('/categories');
+  const categoryDetailRoute = useMatch('/categories/:categoryId');
   const historyRoute = useMatch('/history');
-  const activeTab: ActiveTab = categoriesRoute
-    ? 'categories'
-    : historyRoute
-      ? 'history'
-      : vendorListRoute || vendorDetailRoute
-        ? 'vendors'
-        : 'projects';
+  const activeTab: ActiveTab =
+    categoriesRoute || categoryDetailRoute
+      ? 'categories'
+      : historyRoute
+        ? 'history'
+        : vendorListRoute || vendorDetailRoute
+          ? 'vendors'
+          : 'projects';
   const selectedProjectId = projectDetailRoute?.params.projectId ?? null;
   const selectedVendorId = vendorDetailRoute?.params.vendorId ?? null;
+  const selectedCategoryId = categoryDetailRoute?.params.categoryId ?? null;
 
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [gatePhase, setGatePhase] = useState<AuthGatePhase>('initializing');
@@ -318,6 +322,7 @@ export default function App() {
 
   const selectedProject = projects.find((project) => project.id === selectedProjectId) ?? null;
   const selectedVendor = vendors.find((vendor) => vendor.id === selectedVendorId) ?? null;
+  const selectedCategory = categories.find((category) => category.id === selectedCategoryId) ?? null;
 
   const history: HistorySource = {
     quotes: historyData?.quotes ?? null,
@@ -340,6 +345,10 @@ export default function App() {
     navigate(`${TAB_PATHS.vendors}/${encodeURIComponent(vendorId)}`);
   };
 
+  const openCategoryDetail = (categoryId: string) => {
+    navigate(`${TAB_PATHS.categories}/${encodeURIComponent(categoryId)}`);
+  };
+
   const resolveBreadcrumbs = (): HeaderCrumb[] | undefined => {
     if (activeTab === 'projects' && selectedProject) {
       return [
@@ -349,6 +358,12 @@ export default function App() {
     }
     if (activeTab === 'vendors' && selectedVendor) {
       return [{ label: 'Vendor', onClick: () => navigate(TAB_PATHS.vendors) }, { label: 'Detail Vendor' }];
+    }
+    if (activeTab === 'categories' && selectedCategory) {
+      return [
+        { label: 'Kategori Vendor', onClick: () => navigate(TAB_PATHS.categories) },
+        { label: 'Detail Kategori' },
+      ];
     }
     if (activeTab === 'history' && historyDetail) {
       return [{ label: 'History', onClick: () => setHistoryDetail(null) }, { label: 'Detail History' }];
@@ -867,8 +882,32 @@ export default function App() {
                 onAdd={handleAddCategory}
                 onUpdate={handleUpdateCategory}
                 onDelete={handleDeleteCategory}
+                onView={openCategoryDetail}
                 onNotify={pushToast}
               />
+            }
+          />
+          <Route
+            path="/categories/:categoryId"
+            element={
+              selectedCategory ? (
+                <CategoryDetailPage
+                  key={selectedCategory.id}
+                  role={userProfile.role}
+                  category={selectedCategory}
+                  categories={categories}
+                  vendors={vendors}
+                  projects={projects}
+                  quotes={quotes}
+                  vendorHistorySummaries={data.vendorHistorySummaries}
+                  onUpdate={handleUpdateCategory}
+                  onDelete={handleDeleteCategory}
+                  onOpenVendor={openVendorDetail}
+                  onNotify={pushToast}
+                />
+              ) : (
+                <Navigate to={TAB_PATHS.categories} replace />
+              )
             }
           />
           <Route
@@ -975,6 +1014,7 @@ export default function App() {
                 onRestoreProject={handleUnarchiveProject}
                 onRestorePackage={handleUnarchivePackage}
                 onOpenProject={openProjectDetail}
+                onOpenVendor={openVendorDetail}
                 onNotify={pushToast}
               />
             }

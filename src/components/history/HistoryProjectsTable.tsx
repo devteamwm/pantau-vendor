@@ -1,4 +1,5 @@
 import { TABLE_HEAD_CLASS } from '@/components/shared/tableStyles';
+import { ClickableTableRow } from '@/components/shared/ClickableTableRow';
 import {
   Table,
   TableBody,
@@ -58,7 +59,11 @@ export function HistoryProjectsTable({
           </TableRow>
         ) : (
           items.map((item) => (
-            <TableRow key={item.project.id}>
+            <ClickableTableRow
+              key={item.project.id}
+              onActivate={() => onView(item)}
+              aria-label={`Lihat detail proyek ${item.project.name}`}
+            >
               <TableCell className="px-4 py-3 text-xs font-semibold">{item.project.name}</TableCell>
               <TableCell className="px-4 text-xs tabular-nums">{item.packages.length} kategori</TableCell>
               <TableCell className="px-4 text-xs tabular-nums">{item.approvedCount} kategori</TableCell>
@@ -77,7 +82,7 @@ export function HistoryProjectsTable({
                   onRestore={canRestore ? () => onRestore(item) : undefined}
                 />
               </TableCell>
-            </TableRow>
+            </ClickableTableRow>
           ))
         )}
       </TableBody>

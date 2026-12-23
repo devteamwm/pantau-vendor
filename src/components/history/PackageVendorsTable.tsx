@@ -1,4 +1,5 @@
 import { TextLink } from '@/components/shared/TextLink';
+import { ClickableTableRow } from '@/components/shared/ClickableTableRow';
 import { TABLE_HEAD_CLASS } from '@/components/shared/tableStyles';
 import {
   Table,
@@ -30,9 +31,10 @@ function VendorPic({ vendor }: { vendor: Vendor | undefined }) {
 interface PackageVendorsTableProps {
   quotes: Quote[];
   vendorMap: Map<string, Vendor>;
+  onOpenVendor: (vendorId: string) => void;
 }
 
-export function PackageVendorsTable({ quotes, vendorMap }: PackageVendorsTableProps) {
+export function PackageVendorsTable({ quotes, vendorMap, onOpenVendor }: PackageVendorsTableProps) {
   return (
     <Table>
       <TableHeader className="bg-muted">
@@ -50,7 +52,13 @@ export function PackageVendorsTable({ quotes, vendorMap }: PackageVendorsTablePr
           const documentUrl = sanitizeExternalUrl(quote.originalQuoteUrl);
 
           return (
-            <TableRow key={quote.id}>
+            <ClickableTableRow
+              key={quote.id}
+              onActivate={() => {
+                if (vendor) onOpenVendor(vendor.id);
+              }}
+              aria-label={`Lihat detail vendor ${vendor?.name ?? 'tidak ditemukan'}`}
+            >
               <TableCell className="px-4 py-3">
                 <p className="text-xs font-semibold">{vendor?.name ?? 'Vendor tidak ditemukan'}</p>
                 <VendorPic vendor={vendor} />
@@ -70,7 +78,7 @@ export function PackageVendorsTable({ quotes, vendorMap }: PackageVendorsTablePr
               <TableCell className="px-4">
                 <HistoryQuoteStatus status={quote.status} />
               </TableCell>
-            </TableRow>
+            </ClickableTableRow>
           );
         })}
       </TableBody>

@@ -1,4 +1,5 @@
 import { TABLE_HEAD_CLASS } from '@/components/shared/tableStyles';
+import { ClickableTableRow } from '@/components/shared/ClickableTableRow';
 import {
   Table,
   TableBody,
@@ -57,7 +58,11 @@ export function HistoryPackagesTable({
           </TableRow>
         ) : (
           items.map((item) => (
-            <TableRow key={item.key}>
+            <ClickableTableRow
+              key={item.key}
+              onActivate={() => onView(item)}
+              aria-label={`Lihat detail kategori ${item.categoryName}`}
+            >
               <TableCell className="px-4 py-3 text-xs">{item.categoryName}</TableCell>
               <TableCell className="px-4 text-xs font-semibold">{item.projectName}</TableCell>
               <TableCell className="px-4 text-xs tabular-nums">{item.quotes.length} vendor</TableCell>
@@ -73,7 +78,7 @@ export function HistoryPackagesTable({
                   onRestore={canRestore && !item.projectArchived ? () => onRestore(item) : undefined}
                 />
               </TableCell>
-            </TableRow>
+            </ClickableTableRow>
           ))
         )}
       </TableBody>

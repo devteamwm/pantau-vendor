@@ -28,6 +28,7 @@ interface CategoriesPageProps {
   onAdd: (name: string) => Promise<void>;
   onUpdate: (id: string, name: string) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
+  onView: (categoryId: string) => void;
   onNotify: (text: string, tone?: ToastMessage['tone']) => void;
 }
 
@@ -38,6 +39,7 @@ export function CategoriesPage({
   onAdd,
   onUpdate,
   onDelete,
+  onView,
   onNotify,
 }: CategoriesPageProps) {
   const canManage = role === 'requester';
@@ -114,7 +116,8 @@ export function CategoriesPage({
           <CategoriesTable
             categories={pagination.pageItems}
             emptyMessage={emptyMessage}
-            readOnly={!canManage}
+            canManage={canManage}
+            onView={(category) => onView(category.id)}
             onEdit={formDialog.show}
             onDelete={deleteDialog.show}
           />

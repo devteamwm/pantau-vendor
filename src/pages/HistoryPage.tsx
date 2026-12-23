@@ -42,6 +42,7 @@ interface HistoryPageProps {
   onRestoreProject: (projectId: string) => Promise<void>;
   onRestorePackage: (projectId: string, categoryId: string) => Promise<void>;
   onOpenProject: (projectId: string) => void;
+  onOpenVendor: (vendorId: string) => void;
   onNotify: (text: string, tone?: ToastMessage['tone']) => void;
 }
 
@@ -59,6 +60,7 @@ export function HistoryPage({
   onRestoreProject,
   onRestorePackage,
   onOpenProject,
+  onOpenVendor,
   onNotify,
 }: HistoryPageProps) {
   const canRestore = role === 'requester';
@@ -131,6 +133,7 @@ export function HistoryPage({
         userNamesByEmail={userNamesByEmail}
         canRestore={canRestore}
         onRestore={() => requestProjectRestore(detailProject)}
+        onOpenVendor={onOpenVendor}
       />
     );
   } else if (detailPackage) {
@@ -142,6 +145,7 @@ export function HistoryPage({
         canRestore={canRestore && !detailPackage.projectArchived}
         onRestore={() => requestPackageRestore(detailPackage)}
         onOpenProject={() => onOpenProject(detailPackage.projectId)}
+        onOpenVendor={onOpenVendor}
       />
     );
   } else {
