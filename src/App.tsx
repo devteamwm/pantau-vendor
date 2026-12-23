@@ -48,7 +48,7 @@ type AuthGatePhase =
 function assertAttachmentUploaded(file?: File, url?: string) {
   if (file && !url) {
     throw new Error(
-      'File belum tersimpan ke Drive. Pastikan Code.gs terbaru sudah dipasang, setupSpreadsheet sudah dijalankan untuk memberi izin Drive, lalu deploy versi baru Apps Script.',
+      'File belum tersimpan ke Supabase Storage. Periksa konfigurasi Supabase dan bucket vendor-files.',
     );
   }
 }
@@ -112,7 +112,7 @@ export default function App() {
       setGatePhase('ready');
     } catch (err) {
       if (err instanceof ApiError) {
-        if (err.code === 'APPS_SCRIPT_NOT_CONFIGURED') {
+        if (err.code === 'SUPABASE_NOT_CONFIGURED') {
           setGateMessage(err.message);
           setGatePhase('unconfigured');
           return;
