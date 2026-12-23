@@ -13,8 +13,9 @@ import { formatRupiahFull, normalizeWhatsAppUrl, sanitizeExternalUrl } from '@/l
 import type { Vendor } from '@/types/procurement';
 import type { QuoteRow } from '@/types/project';
 import { QuoteStageBadge } from '@/components/projects/QuoteStageBadge';
+import { QuoteStatusText } from '@/components/vendors/QuoteStatusText';
 
-const COLUMNS = ['Vendor', 'Nilai penawaran', 'Dokumen', 'Status'];
+const COLUMNS = ['Vendor', 'Status penawaran', 'Nilai penawaran', 'Dokumen', 'Status'];
 
 function VendorPic({ vendor }: { vendor: Vendor | undefined }) {
   if (!vendor?.pic) return null;
@@ -60,6 +61,9 @@ export function PackageVendorsTable({ rows, onViewQuote }: PackageVendorsTablePr
               <TableCell className="px-4 py-3">
                 <p className="text-xs font-semibold">{vendor?.name ?? 'Vendor tidak ditemukan'}</p>
                 <VendorPic vendor={vendor} />
+              </TableCell>
+              <TableCell className="px-4">
+                <QuoteStatusText status={quote.status} />
               </TableCell>
               <TableCell className="px-4 text-xs tabular-nums">
                 {quote.amount === null ? '—' : formatRupiahFull(quote.amount)}
