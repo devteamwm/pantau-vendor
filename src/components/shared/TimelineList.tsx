@@ -27,7 +27,7 @@ export function TimelineList({ events }: TimelineListProps) {
           <span
             aria-hidden="true"
             className={cn(
-              'relative z-10 -left-1.5 mt-1 size-3 rounded-full',
+              'relative -left-1.5 mt-1 size-3 rounded-full',
               index === 0 ? 'bg-primary' : 'bg-foreground',
             )}
           />
