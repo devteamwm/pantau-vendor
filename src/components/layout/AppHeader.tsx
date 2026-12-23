@@ -43,8 +43,15 @@ export function AppHeader({ crumbs, onMenuClick, actions }: AppHeaderProps) {
                         {crumb.label}
                       </BreadcrumbPage>
                     ) : (
-                      <BreadcrumbLink asChild className="text-primary">
-                        <button type="button" onClick={crumb.onClick}>
+                      <BreadcrumbLink
+                        asChild
+                        className="cursor-pointer text-primary transition-colors hover:text-primary hover:underline underline-offset-4"
+                      >
+                        <button
+                          type="button"
+                          aria-label={`Kembali ke ${crumb.label}`}
+                          onClick={crumb.onClick}
+                        >
                           {crumb.label}
                         </button>
                       </BreadcrumbLink>
