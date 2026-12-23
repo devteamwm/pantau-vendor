@@ -88,7 +88,9 @@ export function VendorsTable({
                     </p>
                   )}
                 </TableCell>
-                <TableCell className="px-4 text-xs">{item.categoryName}</TableCell>
+                {showCategory && (
+                  <TableCell className="px-4 text-xs">{item.categoryName}</TableCell>
+                )}
                 <TableCell className="px-4" onClick={(event) => event.stopPropagation()}>
                   <VendorContact vendor={vendor} />
                 </TableCell>
