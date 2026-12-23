@@ -1,15 +1,21 @@
-import { useMemo } from 'react';
-import { Plus } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Plus, Star } from 'lucide-react';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { DataCard } from '@/components/shared/DataCard';
-import { StatusBadge } from '@/components/shared/StatusBadge';
 import { Button } from '@/components/ui/button';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { getVendorRating, VENDOR_RATINGS } from '@/config/vendorComments';
 import { useAsyncAction } from '@/hooks/useAsyncAction';
 import { useDialogState } from '@/hooks/useDialogState';
 import { getErrorMessage } from '@/lib/errors';
 import type { ToastMessage, UserRole } from '@/types/procurement';
-import type { VendorComment, VendorCommentFormValues } from '@/types/vendorComment';
+import type { VendorComment, VendorCommentFormValues, VendorRating } from '@/types/vendorComment';
 import { VendorCommentFormDialog } from './VendorCommentFormDialog';
 import { VendorCommentItem } from './VendorCommentItem';
 
@@ -42,14 +48,27 @@ export function VendorCommentsCard({
   const formDialog = useDialogState<VendorComment>();
   const deleteDialog = useDialogState<VendorComment>();
   const deleting = useAsyncAction();
+  const [selectedRating, setSelectedRating] = useState<VendorRating | 'all'>('all');
 
   const counts = useMemo(
     () =>
       VENDOR_RATINGS.map((rating) => ({
         rating,
         total: comments.filter((comment) => getVendorRating(comment.assessment) === rating).length,
-      })).filter((item) => item.total > 0),
+      })),
     [comments],
+  );
+  const averageRating =
+    comments.length > 0
+      ? comments.reduce((total, comment) => total + getVendorRating(comment.assessment), 0) /
+        comments.length
+      : null;
+  const filteredComments = useMemo(
+    () =>
+      selectedRating === 'all'
+        ? comments
+        : comments.filter((comment) => getVendorRating(comment.assessment) === selectedRating),
+    [comments, selectedRating],
   );
 
   const handleAdd = async (values: VendorCommentFormValues) => {
@@ -86,10 +105,16 @@ export function VendorCommentsCard({
     );
   } else if (comments.length === 0) {
     body = <p className="text-sm text-muted-foreground">Belum ada ulasan untuk vendor ini.</p>;
+  } else if (filteredComments.length === 0) {
+    body = (
+      <p className="text-sm text-muted-foreground">
+        Belum ada ulasan dengan rating {selectedRating} bintang.
+      </p>
+    );
   } else {
     body = (
       <ul className="divide-y">
-        {comments.map((comment) => (
+        {filteredComments.map((comment) => (
           <VendorCommentItem
             key={comment.id}
             comment={comment}
@@ -107,25 +132,52 @@ export function VendorCommentsCard({
       <DataCard
         title="Ulasan vendor"
         description="Catatan kualitas pekerjaan vendor beserta foto atau dokumen bukti dari Requester."
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            {counts.map((item) => (
-              <StatusBadge
-                key={item.rating}
-                tone={item.rating <= 2 ? 'rejected' : item.rating === 3 ? 'archived' : 'approved'}
-              >
-                {item.total} × {item.rating} bintang
-              </StatusBadge>
-            ))}
-          </div>
-          {canWrite && (
+        headerAction={
+          canWrite ? (
             <Button type="button" onClick={() => formDialog.show()} className="h-10 gap-2 px-6">
               <Plus className="size-4" />
               Ulasan
             </Button>
-          )}
-        </div>
+          ) : undefined
+        }
+      >
+        {!loading && !error && (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-sm">
+              <Star className="size-4 text-amber-500" fill="currentColor" />
+              <span className="font-semibold tabular-nums">
+                {averageRating === null ? '—' : averageRating.toFixed(1)} / 5
+              </span>
+              <span className="text-muted-foreground">· {comments.length} ulasan</span>
+            </div>
+
+            {comments.length > 0 && (
+              <Select
+                value={String(selectedRating)}
+                onValueChange={(value) => {
+                  if (value === 'all') {
+                    setSelectedRating('all');
+                    return;
+                  }
+                  const rating = VENDOR_RATINGS.find((item) => String(item) === value);
+                  if (rating) setSelectedRating(rating);
+                }}
+              >
+                <SelectTrigger aria-label="Filter ulasan berdasarkan bintang" className="h-9 w-44">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Semua rating ({comments.length})</SelectItem>
+                  {counts.map((item) => (
+                    <SelectItem key={item.rating} value={String(item.rating)}>
+                      {item.rating} bintang ({item.total})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          </div>
+        )}
         {body}
       </DataCard>
 
