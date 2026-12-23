@@ -1,4 +1,4 @@
-import { Archive, ArchiveRestore, Eye, Pencil } from 'lucide-react';
+import { Archive, ArchiveRestore, Pencil } from 'lucide-react';
 import { AckStatusBadge } from '@/components/shared/AckStatusBadge';
 import { ClickableTableRow } from '@/components/shared/ClickableTableRow';
 import { RowActionButton } from '@/components/shared/RowActionButton';
@@ -60,10 +60,19 @@ export function ProjectsTable({
           </TableRow>
         ) : (
           items.map((item) => (
-            <ClickableTableRow
+            <TableRow
               key={item.project.id}
-              onActivate={() => onView(item)}
-              aria-label={`Lihat detail proyek ${item.project.name}`}
+              tabIndex={0}
+              aria-label={`Buka detail proyek ${item.project.name}`}
+              className="cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+              onClick={() => onView(item)}
+              onKeyDown={(event) => {
+                if (event.target !== event.currentTarget) return;
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  onView(item);
+                }
+              }}
             >
               <TableCell className="px-4 py-3 text-xs font-semibold">{item.project.name}</TableCell>
               <TableCell className="px-4 text-xs tabular-nums">
@@ -75,9 +84,8 @@ export function ProjectsTable({
               <TableCell className="px-4">
                 {item.ready ? <AckStatusBadge status={item.status} /> : '—'}
               </TableCell>
-              <TableCell className="px-4">
+              <TableCell className="px-4" onClick={(event) => event.stopPropagation()}>
                 <div className="flex items-center gap-1.5">
-                  <RowActionButton icon={Eye} label="Lihat" onClick={() => onView(item)} />
                   {canManage &&
                     (item.project.archivedAt ? (
                       <RowActionButton
@@ -97,7 +105,7 @@ export function ProjectsTable({
                     ))}
                 </div>
               </TableCell>
-            </ClickableTableRow>
+            </TableRow>
           ))
         )}
       </TableBody>

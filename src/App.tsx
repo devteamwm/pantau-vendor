@@ -69,7 +69,22 @@ export default function App() {
   const vendorDetailRoute = useMatch('/vendors/:vendorId');
   const categoriesRoute = useMatch('/categories');
   const categoryDetailRoute = useMatch('/categories/:categoryId');
-  const historyRoute = useMatch('/history');
+  const historyRoute = useMatch('/history/*');
+  const historyProjectDetailRoute = useMatch('/history/projects/:projectId');
+  const historyPackageDetailRoute = useMatch('/history/projects/:projectId/categories/:categoryId');
+  const historyProjectId =
+    historyProjectDetailRoute?.params.projectId ?? historyPackageDetailRoute?.params.projectId;
+  const historyCategoryId = historyPackageDetailRoute?.params.categoryId;
+  const historyDetail: HistoryDetailTarget | null =
+    historyPackageDetailRoute && historyProjectId && historyCategoryId
+      ? {
+        kind: 'package',
+        projectId: historyProjectId,
+        categoryId: historyCategoryId,
+      }
+      : historyProjectDetailRoute && historyProjectId
+        ? { kind: 'project', projectId: historyProjectId }
+        : null;
   const activeTab: ActiveTab =
     categoriesRoute || categoryDetailRoute
       ? 'categories'
@@ -97,7 +112,6 @@ export default function App() {
   const historyRequestInFlight = useRef(false);
   const mutationRefreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const [historyDetail, setHistoryDetail] = useState<HistoryDetailTarget | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   const reviews = useQuoteReviews();
@@ -274,7 +288,6 @@ export default function App() {
     setData(null);
     setHistoryData(null);
     setHistoryLoadError(null);
-    setHistoryDetail(null);
     navigate(TAB_PATHS.projects, { replace: true });
     setGatePhase('signed_out');
   };
@@ -332,18 +345,27 @@ export default function App() {
   };
 
   const handleNavigate = (tab: ActiveTab) => {
-    setHistoryDetail(null);
     navigate(TAB_PATHS[tab]);
   };
 
   const openProjectDetail = (projectId: string) => {
-    setHistoryDetail(null);
     navigate(`${TAB_PATHS.projects}/${encodeURIComponent(projectId)}`);
   };
 
   const openVendorDetail = (vendorId: string) => {
     navigate(`${TAB_PATHS.vendors}/${encodeURIComponent(vendorId)}`);
   };
+
+  const openHistoryDetail = (target: HistoryDetailTarget) => {
+    const projectPath = `${TAB_PATHS.history}/projects/${encodeURIComponent(target.projectId)}`;
+    navigate(
+      target.kind === 'project'
+        ? projectPath
+        : `${projectPath}/categories/${encodeURIComponent(target.categoryId)}`,
+    );
+  };
+
+  const closeHistoryDetail = () => navigate(TAB_PATHS.history, { replace: true });
 
   const openCategoryDetail = (categoryId: string) => {
     navigate(`${TAB_PATHS.categories}/${encodeURIComponent(categoryId)}`);
@@ -366,7 +388,7 @@ export default function App() {
       ];
     }
     if (activeTab === 'history' && historyDetail) {
-      return [{ label: 'History', onClick: () => setHistoryDetail(null) }, { label: 'Detail History' }];
+      return [{ label: 'Arsip', onClick: closeHistoryDetail }, { label: 'Detail Arsip' }];
     }
     return undefined;
   };
@@ -445,10 +467,10 @@ export default function App() {
         projects: current.projects.map((project) =>
           project.id === input.id
             ? {
-                ...project,
-                name: input.name,
-                comparisonSheetUrl: res.project.comparisonSheetUrl,
-              }
+              ...project,
+              name: input.name,
+              comparisonSheetUrl: res.project.comparisonSheetUrl,
+            }
             : project,
         ),
       }));
@@ -504,13 +526,13 @@ export default function App() {
       vendors: current.vendors.map((vendor) =>
         vendor.id === input.id
           ? {
-              ...vendor,
-              name: input.name,
-              categoryId: input.categoryId || vendor.categoryId,
-              pic: input.pic,
-              description: input.description,
-              chatContact: input.chatContact,
-            }
+            ...vendor,
+            name: input.name,
+            categoryId: input.categoryId || vendor.categoryId,
+            pic: input.pic,
+            description: input.description,
+            chatContact: input.chatContact,
+          }
           : vendor,
       ),
     }));
@@ -613,11 +635,11 @@ export default function App() {
         }
         return quote.id === res.quoteId
           ? {
-              ...quote,
-              status: 'approved',
-              approvedAt: res.approvedAt,
-              approvedBy: res.approvedBy,
-            }
+            ...quote,
+            status: 'approved',
+            approvedAt: res.approvedAt,
+            approvedBy: res.approvedBy,
+          }
           : { ...quote, status: 'rejected', approvedAt: null, approvedBy: null };
       }),
     }));
@@ -635,9 +657,9 @@ export default function App() {
       ...current,
       quotes: current.quotes.map((quote) =>
         quote.projectId === projectId &&
-        quote.categoryId === categoryId &&
-        !quote.vendorArchivedAt &&
-        (quote.status === 'approved' || quote.status === 'rejected')
+          quote.categoryId === categoryId &&
+          !quote.vendorArchivedAt &&
+          (quote.status === 'approved' || quote.status === 'rejected')
           ? { ...quote, status: 'submitted', approvedAt: null, approvedBy: null }
           : quote,
       ),
@@ -704,7 +726,7 @@ export default function App() {
         quotes: [...historyQuotes.values()],
       };
     });
-    pushToast('Kategori pekerjaan berhasil diarsipkan ke History.');
+    pushToast('Kategori pekerjaan berhasil diarsipkan.');
     refreshAfterMutation();
   };
 
@@ -744,7 +766,7 @@ export default function App() {
         quote.id === quoteId ? { ...quote, ...res.quote } : quote,
       ),
     }));
-    pushToast('Vendor diarsipkan di Per Proyek dan tidak dimasukkan ke History.');
+    pushToast('Vendor diarsipkan di Per Proyek dan tidak dimasukkan ke Arsip.');
     refreshAfterMutation();
   };
 
@@ -792,7 +814,7 @@ export default function App() {
         };
       });
     }
-    pushToast('Proyek berhasil diarsipkan ke History.');
+    pushToast('Proyek berhasil diarsipkan.');
     refreshAfterMutation();
   };
 
@@ -811,8 +833,8 @@ export default function App() {
         ...(historyData
           ? projectQuotes
           : current.quotes.filter(
-              (quote) => quote.projectId === projectId && !quote.archivedAt,
-            )),
+            (quote) => quote.projectId === projectId && !quote.archivedAt,
+          )),
       ],
     }));
     setHistoryData((current) => {
@@ -997,7 +1019,7 @@ export default function App() {
             }
           />
           <Route
-            path="/history"
+            path="/history/*"
             element={
               <HistoryPage
                 role={userProfile.role}
@@ -1008,8 +1030,8 @@ export default function App() {
                 categories={categories}
                 vendors={vendors}
                 detail={historyDetail}
-                onOpenDetail={setHistoryDetail}
-                onCloseDetail={() => setHistoryDetail(null)}
+                onOpenDetail={openHistoryDetail}
+                onCloseDetail={closeHistoryDetail}
                 onRetry={requestHistoryData}
                 onRestoreProject={handleUnarchiveProject}
                 onRestorePackage={handleUnarchivePackage}
@@ -1028,13 +1050,12 @@ export default function App() {
           {toasts.map((toast) => (
             <div
               key={toast.id}
-              className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm font-medium shadow-lg ${
-                toast.tone === 'error'
+              className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm font-medium shadow-lg ${toast.tone === 'error'
                   ? 'border-red-200 bg-red-50 text-red-800'
                   : toast.tone === 'info'
                     ? 'border-[#fde7c2] bg-[#fde7c2] text-[#0a172e]'
                     : 'border-[#033367]/20 bg-[#0a172e] text-white'
-              }`}
+                }`}
             >
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="h-4 w-4 shrink-0" />

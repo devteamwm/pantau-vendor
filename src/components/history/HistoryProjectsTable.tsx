@@ -59,10 +59,19 @@ export function HistoryProjectsTable({
           </TableRow>
         ) : (
           items.map((item) => (
-            <ClickableTableRow
+            <TableRow
               key={item.project.id}
-              onActivate={() => onView(item)}
-              aria-label={`Lihat detail proyek ${item.project.name}`}
+              tabIndex={0}
+              aria-label={`Buka detail arsip proyek ${item.project.name}`}
+              className="cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+              onClick={() => onView(item)}
+              onKeyDown={(event) => {
+                if (event.target !== event.currentTarget) return;
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  onView(item);
+                }
+              }}
             >
               <TableCell className="px-4 py-3 text-xs font-semibold">{item.project.name}</TableCell>
               <TableCell className="px-4 text-xs tabular-nums">{item.packages.length} kategori</TableCell>
@@ -76,13 +85,12 @@ export function HistoryProjectsTable({
               <TableCell className="px-4 text-xs">
                 {formatActor(item.project.archivedBy, userNamesByEmail)}
               </TableCell>
-              <TableCell className="px-4">
+              <TableCell className="px-4" onClick={(event) => event.stopPropagation()}>
                 <HistoryRowActions
-                  onView={() => onView(item)}
                   onRestore={canRestore ? () => onRestore(item) : undefined}
                 />
               </TableCell>
-            </ClickableTableRow>
+            </TableRow>
           ))
         )}
       </TableBody>

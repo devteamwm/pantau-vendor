@@ -110,7 +110,7 @@ export function HistoryPage({
           : onRestorePackage(target.item.projectId, target.item.categoryId),
       );
       restoreDialog.setOpen(false);
-      onCloseDetail();
+      if (detail) onCloseDetail();
     } catch (err) {
       onNotify(getErrorMessage(err, 'Gagal memulihkan data.'), 'error');
     }
@@ -152,7 +152,7 @@ export function HistoryPage({
     content = (
       <div className="space-y-6">
         <div className="space-y-4">
-          <PageHeader eyebrow="PENGADAAN" title="History" description={HISTORY_DESCRIPTION} />
+          <PageHeader eyebrow="PENGADAAN" title="Arsip" description={HISTORY_DESCRIPTION} />
           <PillTabs tabs={HISTORY_VIEW_TABS} value={view} onChange={setView} />
         </div>
         {view === 'projects' ? (

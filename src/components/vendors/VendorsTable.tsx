@@ -1,5 +1,4 @@
-import { Eye, Pencil, Trash2 } from 'lucide-react';
-import { ClickableTableRow } from '@/components/shared/ClickableTableRow';
+import { Pencil, Trash2 } from 'lucide-react';
 import { RowActionButton } from '@/components/shared/RowActionButton';
 import { TABLE_HEAD_CLASS } from '@/components/shared/tableStyles';
 import {
@@ -67,10 +66,19 @@ export function VendorsTable({
           items.map((item) => {
             const { vendor } = item;
             return (
-              <ClickableTableRow
+              <TableRow
                 key={vendor.id}
-                onActivate={() => onView(vendor)}
-                aria-label={`Lihat detail vendor ${vendor.name}`}
+                tabIndex={0}
+                aria-label={`Buka detail vendor ${vendor.name}`}
+                className="cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+                onClick={() => onView(vendor)}
+                onKeyDown={(event) => {
+                  if (event.target !== event.currentTarget) return;
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    onView(vendor);
+                  }
+                }}
               >
                 <TableCell className="px-4 py-3">
                   <p className="text-xs font-semibold">{vendor.name}</p>
@@ -80,16 +88,15 @@ export function VendorsTable({
                     </p>
                   )}
                 </TableCell>
-                {showCategory && <TableCell className="px-4 text-xs">{item.categoryName}</TableCell>}
-                <TableCell className="px-4">
+                <TableCell className="px-4 text-xs">{item.categoryName}</TableCell>
+                <TableCell className="px-4" onClick={(event) => event.stopPropagation()}>
                   <VendorContact vendor={vendor} />
                 </TableCell>
                 <TableCell className="px-4">
                   <VendorOfferBadges item={item} />
                 </TableCell>
-                <TableCell className="px-4">
+                <TableCell className="px-4" onClick={(event) => event.stopPropagation()}>
                   <div className="flex items-center gap-1.5">
-                    <RowActionButton icon={Eye} label="Lihat" onClick={() => onView(vendor)} />
                     {canManage && onEdit && (
                       <RowActionButton icon={Pencil} label="Edit" onClick={() => onEdit(vendor)} />
                     )}
@@ -102,7 +109,7 @@ export function VendorsTable({
                     )}
                   </div>
                 </TableCell>
-              </ClickableTableRow>
+              </TableRow>
             );
           })
         )}

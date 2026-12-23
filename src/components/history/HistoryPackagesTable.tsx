@@ -58,10 +58,19 @@ export function HistoryPackagesTable({
           </TableRow>
         ) : (
           items.map((item) => (
-            <ClickableTableRow
+            <TableRow
               key={item.key}
-              onActivate={() => onView(item)}
-              aria-label={`Lihat detail kategori ${item.categoryName}`}
+              tabIndex={0}
+              aria-label={`Buka detail arsip kategori ${item.categoryName}`}
+              className="cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+              onClick={() => onView(item)}
+              onKeyDown={(event) => {
+                if (event.target !== event.currentTarget) return;
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  onView(item);
+                }
+              }}
             >
               <TableCell className="px-4 py-3 text-xs">{item.categoryName}</TableCell>
               <TableCell className="px-4 text-xs font-semibold">{item.projectName}</TableCell>
@@ -72,13 +81,12 @@ export function HistoryPackagesTable({
               <TableCell className="px-4 text-xs">
                 {formatActor(item.archivedBy, userNamesByEmail)}
               </TableCell>
-              <TableCell className="px-4">
+              <TableCell className="px-4" onClick={(event) => event.stopPropagation()}>
                 <HistoryRowActions
-                  onView={() => onView(item)}
                   onRestore={canRestore && !item.projectArchived ? () => onRestore(item) : undefined}
                 />
               </TableCell>
-            </ClickableTableRow>
+            </TableRow>
           ))
         )}
       </TableBody>

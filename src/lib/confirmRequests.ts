@@ -5,7 +5,7 @@ type Run = () => Promise<void>;
 export const confirmRequests = {
   archiveProject: (project: string, onConfirm: Run): ConfirmRequest => ({
     title: 'Arsipkan Proyek',
-    description: `Proyek "${project}" beserta penawarannya akan dipindahkan ke History. Data tidak dihapus. Anda yakin akan melanjutkannya?`,
+    description: `Proyek "${project}" beserta penawarannya akan dipindahkan ke Arsip. Data tidak dihapus. Anda yakin akan melanjutkannya?`,
     confirmLabel: 'Arsipkan Proyek',
     tone: 'warning',
     onConfirm,
@@ -21,7 +21,7 @@ export const confirmRequests = {
 
   archivePackage: (category: string, project: string, onConfirm: Run): ConfirmRequest => ({
     title: 'Arsipkan Kategori',
-    description: `Kategori "${category}" untuk proyek "${project}" akan dipindahkan ke History.`,
+    description: `Kategori "${category}" untuk proyek "${project}" akan dipindahkan ke Arsip.`,
     confirmLabel: 'Arsipkan Kategori',
     tone: 'warning',
     onConfirm,
@@ -29,7 +29,7 @@ export const confirmRequests = {
 
   archiveQuote: (vendor: string, onConfirm: Run): ConfirmRequest => ({
     title: 'Arsipkan Penawaran',
-    description: `Penawaran dari "${vendor}" tetap terlihat di proyek sebagai hanya lihat, tidak masuk History, dan dapat dikembalikan.`,
+    description: `Penawaran dari "${vendor}" tetap terlihat di proyek sebagai hanya lihat, tidak masuk Arsip, dan dapat dikembalikan.`,
     confirmLabel: 'Arsipkan Penawaran',
     tone: 'warning',
     onConfirm,
