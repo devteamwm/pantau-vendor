@@ -143,7 +143,11 @@ export function sortTimeline(events: TimelineEvent[]): TimelineEvent[] {
   return [...events].sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
 }
 
-export function quoteEvents(quotes: Quote[], vendorMap: Map<string, Vendor>): TimelineEvent[] {
+export function quoteEvents(
+  quotes: Quote[],
+  vendorMap: Map<string, Vendor>,
+  userNamesByEmail: Record<string, string> = {},
+): TimelineEvent[] {
   return quotes.flatMap((quote) => {
     const vendorName = vendorMap.get(quote.vendorId)?.name ?? 'Vendor';
     const events: TimelineEvent[] = [
@@ -151,7 +155,7 @@ export function quoteEvents(quotes: Quote[], vendorMap: Map<string, Vendor>): Ti
         id: `${quote.id}:submitted`,
         title: `Penawaran ${vendorName} masuk`,
         at: quote.createdAt,
-        actor: formatActor(quote.createdBy),
+        actor: formatActor(quote.createdBy, userNamesByEmail),
       },
     ];
     if (quote.approvedAt) {
@@ -159,33 +163,39 @@ export function quoteEvents(quotes: Quote[], vendorMap: Map<string, Vendor>): Ti
         id: `${quote.id}:approved`,
         title: `${vendorName} di-ACC`,
         at: quote.approvedAt,
-        actor: formatActor(quote.approvedBy),
+        actor: formatActor(quote.approvedBy, userNamesByEmail),
       });
     }
     return events;
   });
 }
 
-function packageArchiveEvents(pkg: HistoryPackage): TimelineEvent[] {
+function packageArchiveEvents(
+  pkg: HistoryPackage,
+  userNamesByEmail: Record<string, string>,
+): TimelineEvent[] {
   if (!pkg.archivedSeparately || !pkg.archivedAt) return [];
   return [
     {
       id: `${pkg.key}:archived`,
       title: `Paket ${pkg.categoryName} diarsipkan`,
       at: pkg.archivedAt,
-      actor: formatActor(pkg.archivedBy),
+      actor: formatActor(pkg.archivedBy, userNamesByEmail),
     },
   ];
 }
 
-export function projectArchiveEvents(project: Project | null): TimelineEvent[] {
+export function projectArchiveEvents(
+  project: Project | null,
+  userNamesByEmail: Record<string, string> = {},
+): TimelineEvent[] {
   if (!project?.archivedAt) return [];
   return [
     {
       id: `${project.id}:archived`,
       title: 'Proyek diarsipkan',
       at: project.archivedAt,
-      actor: formatActor(project.archivedBy),
+      actor: formatActor(project.archivedBy, userNamesByEmail),
     },
   ];
 }
@@ -193,29 +203,31 @@ export function projectArchiveEvents(project: Project | null): TimelineEvent[] {
 export function buildProjectTimeline(
   { project, packages }: HistoryProject,
   vendorMap: Map<string, Vendor>,
+  userNamesByEmail: Record<string, string>,
 ): TimelineEvent[] {
   return sortTimeline([
     {
       id: `${project.id}:created`,
       title: 'Proyek dibuat',
       at: project.createdAt,
-      actor: formatActor(project.createdBy),
+      actor: formatActor(project.createdBy, userNamesByEmail),
     },
     ...packages.flatMap((pkg) => [
-      ...quoteEvents(pkg.quotes, vendorMap),
-      ...packageArchiveEvents(pkg),
+      ...quoteEvents(pkg.quotes, vendorMap, userNamesByEmail),
+      ...packageArchiveEvents(pkg, userNamesByEmail),
     ]),
-    ...projectArchiveEvents(project),
+    ...projectArchiveEvents(project, userNamesByEmail),
   ]);
 }
 
 export function buildPackageTimeline(
   pkg: HistoryPackage,
   vendorMap: Map<string, Vendor>,
+  userNamesByEmail: Record<string, string>,
 ): TimelineEvent[] {
   return sortTimeline([
-    ...quoteEvents(pkg.quotes, vendorMap),
-    ...packageArchiveEvents(pkg),
-    ...projectArchiveEvents(pkg.project),
+    ...quoteEvents(pkg.quotes, vendorMap, userNamesByEmail),
+    ...packageArchiveEvents(pkg, userNamesByEmail),
+    ...projectArchiveEvents(pkg.project, userNamesByEmail),
   ]);
 }

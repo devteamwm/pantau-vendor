@@ -9,11 +9,17 @@ import type { VendorComment } from '@/types/vendorComment';
 
 interface VendorCommentItemProps {
   comment: VendorComment;
+  userNamesByEmail: Record<string, string>;
   canDelete: boolean;
   onDelete: () => void;
 }
 
-export function VendorCommentItem({ comment, canDelete, onDelete }: VendorCommentItemProps) {
+export function VendorCommentItem({
+  comment,
+  userNamesByEmail,
+  canDelete,
+  onDelete,
+}: VendorCommentItemProps) {
   return (
     <li className="space-y-3 py-4 first:pt-0 last:pb-0">
       <div className="flex items-start justify-between gap-3">
@@ -21,7 +27,9 @@ export function VendorCommentItem({ comment, canDelete, onDelete }: VendorCommen
           <StatusBadge tone={ASSESSMENT_TONES[comment.assessment]}>
             {ASSESSMENT_LABELS[comment.assessment]}
           </StatusBadge>
-          <span className="text-xs font-semibold">{formatActor(comment.createdBy)}</span>
+          <span className="text-xs font-semibold">
+            {formatActor(comment.createdBy, userNamesByEmail)}
+          </span>
           <span className="text-xs tabular-nums text-muted-foreground">
             {formatDateTimeId(comment.createdAt)}
           </span>

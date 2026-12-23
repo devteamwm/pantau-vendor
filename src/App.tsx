@@ -364,7 +364,7 @@ export default function App() {
   ): ActivityContext => ({
     projectId,
     categoryId,
-    actor: formatActor(userProfile.email),
+    actor: formatActor(userProfile.email, data?.userNamesByEmail),
     title,
     kind,
   });
@@ -896,6 +896,7 @@ export default function App() {
                 <ProjectDetailPage
                   key={selectedProject.id}
                   role={userProfile.role}
+                  userNamesByEmail={data.userNamesByEmail}
                   project={selectedProject}
                   activeProjects={activeProjects}
                   categories={categories}
@@ -937,6 +938,7 @@ export default function App() {
                   key={selectedVendor.id}
                   role={userProfile.role}
                   currentUserEmail={userProfile.email}
+                  userNamesByEmail={data.userNamesByEmail}
                   vendor={selectedVendor}
                   categories={categories}
                   projects={projects}

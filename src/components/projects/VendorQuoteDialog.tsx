@@ -17,6 +17,7 @@ import {
   normalizeWhatsAppUrl,
   sanitizeExternalUrl,
 } from '@/lib/formatters';
+import { formatActor } from '@/lib/user';
 import { getReviewAspectLabel } from '@/lib/reviews';
 import type { TimelineEvent } from '@/types/history';
 import type { QuoteRow } from '@/types/project';
@@ -44,6 +45,7 @@ interface VendorQuoteDialogProps {
   packageName: string;
   projectName: string;
   vendorCategoryName: string;
+  userNamesByEmail: Record<string, string>;
   state?: QuoteReviewState;
   events: TimelineEvent[];
 }
@@ -55,6 +57,7 @@ export function VendorQuoteDialog({
   packageName,
   projectName,
   vendorCategoryName,
+  userNamesByEmail,
   state,
   events,
 }: VendorQuoteDialogProps) {
@@ -129,7 +132,8 @@ export function VendorQuoteDialog({
                     <p className="text-xs font-semibold">{getReviewAspectLabel(review.aspect)}</p>
                     <p className="mt-1 text-sm">{review.note}</p>
                     <p className="mt-1 text-[10px] tabular-nums text-muted-foreground">
-                      {formatNumericDateId(review.createdAt)} · oleh {review.createdBy}
+                      {formatNumericDateId(review.createdAt)} · oleh{' '}
+                      {formatActor(review.createdBy, userNamesByEmail)}
                     </p>
                   </li>
                 ))}

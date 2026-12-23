@@ -51,6 +51,7 @@ import type { ReviewFormValues, ReviewSnapshot } from '@/types/review';
 
 interface ProjectDetailPageProps {
   role: UserRole;
+  userNamesByEmail: Record<string, string>;
   project: Project;
   activeProjects: Project[];
   categories: Category[];
@@ -64,6 +65,7 @@ interface ProjectDetailPageProps {
 
 export function ProjectDetailPage({
   role,
+  userNamesByEmail,
   project,
   activeProjects,
   categories,
@@ -110,8 +112,8 @@ export function ProjectDetailPage({
     [packages, stageFilter],
   );
   const timeline = useMemo(
-    () => buildProjectActivity(project, projectQuotes, vendorMap, reviews.activity),
-    [project, projectQuotes, vendorMap, reviews.activity],
+    () => buildProjectActivity(project, projectQuotes, vendorMap, reviews.activity, userNamesByEmail),
+    [project, projectQuotes, vendorMap, reviews.activity, userNamesByEmail],
   );
 
   if (readOnly && historyQuotes === null) {
@@ -247,14 +249,19 @@ export function ProjectDetailPage({
   return (
     <div className="space-y-6">
       {readOnly && (
-        <ArchiveBanner subject="Proyek" archivedAt={project.archivedAt} archivedBy={project.archivedBy} />
+        <ArchiveBanner
+          subject="Proyek"
+          archivedAt={project.archivedAt}
+          archivedBy={project.archivedBy}
+          userNamesByEmail={userNamesByEmail}
+        />
       )}
 
       <PageHeader
         eyebrow="DETAIL PROYEK"
         title={project.name}
         badge={readOnly ? <StatusBadge tone="archived">Arsip</StatusBadge> : undefined}
-        description={`Diajukan oleh ${formatActor(project.createdBy)}`}
+        description={`Diajukan oleh ${formatActor(project.createdBy, userNamesByEmail)}`}
         action={headerAction}
       />
 
@@ -332,7 +339,12 @@ export function ProjectDetailPage({
         projectName={project.name}
         vendorCategoryName={detailVendorCategory}
         state={detailRow ? reviews.quotes[detailRow.quote.id] : undefined}
-        events={detailRow ? buildQuoteActivity(detailRow.quote, vendorMap, reviews.activity) : []}
+        userNamesByEmail={userNamesByEmail}
+        events={
+          detailRow
+            ? buildQuoteActivity(detailRow.quote, vendorMap, reviews.activity, userNamesByEmail)
+            : []
+        }
       />
 
       {confirmElement}

@@ -158,16 +158,17 @@ export function buildProjectActivity(
   quotes: Quote[],
   vendorMap: Map<string, Vendor>,
   activity: ActivityEntry[],
+  userNamesByEmail: Record<string, string>,
 ): TimelineEvent[] {
   return sortTimeline([
     {
       id: `${project.id}:created`,
       title: 'Proyek dibuat',
       at: project.createdAt,
-      actor: formatActor(project.createdBy),
+      actor: formatActor(project.createdBy, userNamesByEmail),
     },
-    ...quoteEvents(quotes, vendorMap),
-    ...projectArchiveEvents(project),
+    ...quoteEvents(quotes, vendorMap, userNamesByEmail),
+    ...projectArchiveEvents(project, userNamesByEmail),
     ...activity.filter((entry) => entry.projectId === project.id),
   ]);
 }
@@ -176,9 +177,10 @@ export function buildQuoteActivity(
   quote: Quote,
   vendorMap: Map<string, Vendor>,
   activity: ActivityEntry[],
+  userNamesByEmail: Record<string, string>,
 ): TimelineEvent[] {
   return sortTimeline([
-    ...quoteEvents([quote], vendorMap),
+    ...quoteEvents([quote], vendorMap, userNamesByEmail),
     ...activity.filter(
       (entry) =>
         entry.quoteId === quote.id ||

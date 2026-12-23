@@ -128,6 +128,7 @@ export function HistoryPage({
       <HistoryProjectDetail
         item={detailProject}
         vendorMap={vendorMap}
+        userNamesByEmail={userNamesByEmail}
         canRestore={canRestore}
         onRestore={() => requestProjectRestore(detailProject)}
       />
@@ -137,6 +138,7 @@ export function HistoryPage({
       <HistoryPackageDetail
         pkg={detailPackage}
         vendorMap={vendorMap}
+        userNamesByEmail={userNamesByEmail}
         canRestore={canRestore && !detailPackage.projectArchived}
         onRestore={() => requestPackageRestore(detailPackage)}
         onOpenProject={() => onOpenProject(detailPackage.projectId)}

@@ -15,6 +15,7 @@ import { SummaryCard } from './SummaryCard';
 interface HistoryPackageDetailProps {
   pkg: HistoryPackage;
   vendorMap: Map<string, Vendor>;
+  userNamesByEmail: Record<string, string>;
   canRestore: boolean;
   onRestore: () => void;
   onOpenProject: () => void;
@@ -23,11 +24,15 @@ interface HistoryPackageDetailProps {
 export function HistoryPackageDetail({
   pkg,
   vendorMap,
+  userNamesByEmail,
   canRestore,
   onRestore,
   onOpenProject,
 }: HistoryPackageDetailProps) {
-  const timeline = useMemo(() => buildPackageTimeline(pkg, vendorMap), [pkg, vendorMap]);
+  const timeline = useMemo(
+    () => buildPackageTimeline(pkg, vendorMap, userNamesByEmail),
+    [pkg, vendorMap, userNamesByEmail],
+  );
   const selectedName = pkg.approvedQuote
     ? (vendorMap.get(pkg.approvedQuote.vendorId)?.name ?? 'Vendor')
     : null;
@@ -60,6 +65,7 @@ export function HistoryPackageDetail({
         subject={pkg.archivedSeparately ? 'Paket' : 'Proyek'}
         archivedAt={pkg.archivedAt}
         archivedBy={pkg.archivedBy}
+        userNamesByEmail={userNamesByEmail}
       />
 
       <PageHeader

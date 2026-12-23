@@ -18,6 +18,7 @@ import { SummaryCard } from './SummaryCard';
 interface HistoryProjectDetailProps {
   item: HistoryProject;
   vendorMap: Map<string, Vendor>;
+  userNamesByEmail: Record<string, string>;
   canRestore: boolean;
   onRestore: () => void;
 }
@@ -25,11 +26,15 @@ interface HistoryProjectDetailProps {
 export function HistoryProjectDetail({
   item,
   vendorMap,
+  userNamesByEmail,
   canRestore,
   onRestore,
 }: HistoryProjectDetailProps) {
   const { project, packages, approvedCount, status } = item;
-  const timeline = useMemo(() => buildProjectTimeline(item, vendorMap), [item, vendorMap]);
+  const timeline = useMemo(
+    () => buildProjectTimeline(item, vendorMap, userNamesByEmail),
+    [item, vendorMap, userNamesByEmail],
+  );
   const sheetUrl = sanitizeExternalUrl(project.comparisonSheetUrl);
 
   const summary = [
@@ -50,13 +55,18 @@ export function HistoryProjectDetail({
 
   return (
     <div className="space-y-6">
-      <ArchiveBanner subject="Proyek" archivedAt={project.archivedAt} archivedBy={project.archivedBy} />
+      <ArchiveBanner
+        subject="Proyek"
+        archivedAt={project.archivedAt}
+        archivedBy={project.archivedBy}
+        userNamesByEmail={userNamesByEmail}
+      />
 
       <PageHeader
         eyebrow="DETAIL PROYEK"
         title={project.name}
         badge={<StatusBadge tone="archived">Arsip</StatusBadge>}
-        description={`Diajukan oleh ${formatActor(project.createdBy)}`}
+        description={`Diajukan oleh ${formatActor(project.createdBy, userNamesByEmail)}`}
         action={canRestore ? <RestoreHeaderButton onClick={onRestore} /> : undefined}
       />
 

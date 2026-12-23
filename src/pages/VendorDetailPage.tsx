@@ -33,6 +33,7 @@ import type { VendorFormValues, VendorQuoteTab } from '@/types/vendor';
 interface VendorDetailPageProps {
   role: UserRole;
   currentUserEmail: string;
+  userNamesByEmail: Record<string, string>;
   vendor: Vendor;
   categories: Category[];
   projects: Project[];
@@ -50,6 +51,7 @@ interface VendorDetailPageProps {
 export function VendorDetailPage({
   role,
   currentUserEmail,
+  userNamesByEmail,
   vendor,
   categories,
   projects,
@@ -183,6 +185,7 @@ export function VendorDetailPage({
       <VendorCommentsCard
         role={role}
         currentUserEmail={currentUserEmail}
+        userNamesByEmail={userNamesByEmail}
         comments={comments.comments}
         loading={comments.loading}
         error={comments.error}

@@ -18,6 +18,7 @@ const ASSESSMENTS: VendorAssessment[] = ['good', 'bad'];
 interface VendorCommentsCardProps {
   role: UserRole;
   currentUserEmail: string;
+  userNamesByEmail: Record<string, string>;
   comments: VendorComment[];
   loading: boolean;
   error: string | null;
@@ -30,6 +31,7 @@ interface VendorCommentsCardProps {
 export function VendorCommentsCard({
   role,
   currentUserEmail,
+  userNamesByEmail,
   comments,
   loading,
   error,
@@ -93,6 +95,7 @@ export function VendorCommentsCard({
           <VendorCommentItem
             key={comment.id}
             comment={comment}
+            userNamesByEmail={userNamesByEmail}
             canDelete={canWrite && comment.createdBy === currentUserEmail}
             onDelete={() => deleteDialog.show(comment)}
           />
