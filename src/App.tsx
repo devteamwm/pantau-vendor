@@ -1,38 +1,42 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
-import {
-  CheckCircle2,
-  FolderPlus,
-  Layers,
-  LogOut,
-  Plus,
-  RefreshCw,
-  UserPlus,
-  X,
-} from 'lucide-react';
+import { CheckCircle2, X } from 'lucide-react';
+import { Navigate, Route, Routes, useMatch, useNavigate } from 'react-router-dom';
 import { SignInScreen, StatusGateScreen } from './components/AuthGateScreens';
-import { ConfirmModal } from './components/ConfirmModal';
-import { ProjectQuotesView } from './components/ProjectQuotesView';
+import { AppLayout } from './components/layout/AppLayout';
+import { NotificationCenter } from './components/notifications/NotificationCenter';
+import { useQuoteReviews } from './hooks/useQuoteReviews';
 import { ApiError, procurementApi } from './lib/api';
 import { signInWithGoogle, signOutUser, subscribeToAuth } from './lib/firebase';
+import { getQuoteStage } from './lib/quotes';
+import { getReviewAspectLabel } from './lib/reviews';
+import { formatActor } from './lib/user';
+import { CategoriesPage } from './pages/CategoriesPage';
+import { CategoryDetailPage } from './pages/CategoryDetailPage';
+import { HistoryPage } from './pages/HistoryPage';
+import { ProjectDetailPage } from './pages/ProjectDetailPage';
+import { ProjectsPage } from './pages/ProjectsPage';
+import { VendorDetailPage } from './pages/VendorDetailPage';
+import { VendorsPage } from './pages/VendorsPage';
+import type { HistoryDetailTarget } from './types/history';
+import type { HeaderCrumb } from './types/layout';
+import type { NotificationKind } from './types/notification';
 import type {
   ActiveTab,
   BootstrapData,
-  ConfirmDialogState,
-  DrawerState,
   HistoryData,
+  Quote,
   ToastMessage,
 } from './types/procurement';
-
-const Drawers = lazy(() =>
-  import('./components/Drawers').then((module) => ({ default: module.Drawers })),
-);
-const HistoryArchiveView = lazy(() =>
-  import('./components/HistoryArchiveView').then((module) => ({ default: module.HistoryArchiveView })),
-);
-const VendorsTableView = lazy(() =>
-  import('./components/VendorsTableView').then((module) => ({ default: module.VendorsTableView })),
-);
+import type {
+  HistorySource,
+  ProjectDetailActions,
+  ProjectFormValues,
+  QuoteFormValues,
+  QuoteRow,
+} from './types/project';
+import type { ActivityContext, ReviewFormValues } from './types/review';
+import type { VendorFormValues } from './types/vendor';
 
 type AuthGatePhase =
   | 'initializing'
@@ -42,15 +46,57 @@ type AuthGatePhase =
   | 'unregistered'
   | 'unconfigured';
 
+const TAB_PATHS: Record<ActiveTab, string> = {
+  projects: '/projects',
+  vendors: '/vendors',
+  categories: '/categories',
+  history: '/history',
+};
+
 function assertAttachmentUploaded(file?: File, url?: string) {
   if (file && !url) {
     throw new Error(
-      'File belum tersimpan ke Drive. Pastikan Code.gs terbaru sudah dipasang, setupSpreadsheet sudah dijalankan untuk memberi izin Drive, lalu deploy versi baru Apps Script.',
+      'File belum tersimpan ke Supabase Storage. Periksa konfigurasi Supabase dan bucket vendor-files.',
     );
   }
 }
 
 export default function App() {
+  const navigate = useNavigate();
+  const projectListRoute = useMatch('/projects');
+  const projectDetailRoute = useMatch('/projects/:projectId');
+  const vendorListRoute = useMatch('/vendors');
+  const vendorDetailRoute = useMatch('/vendors/:vendorId');
+  const categoriesRoute = useMatch('/categories');
+  const categoryDetailRoute = useMatch('/categories/:categoryId');
+  const historyRoute = useMatch('/history/*');
+  const historyProjectDetailRoute = useMatch('/history/projects/:projectId');
+  const historyPackageDetailRoute = useMatch('/history/projects/:projectId/categories/:categoryId');
+  const historyProjectId =
+    historyProjectDetailRoute?.params.projectId ?? historyPackageDetailRoute?.params.projectId;
+  const historyCategoryId = historyPackageDetailRoute?.params.categoryId;
+  const historyDetail: HistoryDetailTarget | null =
+    historyPackageDetailRoute && historyProjectId && historyCategoryId
+      ? {
+        kind: 'package',
+        projectId: historyProjectId,
+        categoryId: historyCategoryId,
+      }
+      : historyProjectDetailRoute && historyProjectId
+        ? { kind: 'project', projectId: historyProjectId }
+        : null;
+  const activeTab: ActiveTab =
+    categoriesRoute || categoryDetailRoute
+      ? 'categories'
+      : historyRoute
+        ? 'history'
+        : vendorListRoute || vendorDetailRoute
+          ? 'vendors'
+          : 'projects';
+  const selectedProjectId = projectDetailRoute?.params.projectId ?? null;
+  const selectedVendorId = vendorDetailRoute?.params.vendorId ?? null;
+  const selectedCategoryId = categoryDetailRoute?.params.categoryId ?? null;
+
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [gatePhase, setGatePhase] = useState<AuthGatePhase>('initializing');
   const [gateMessage, setGateMessage] = useState<string | undefined>(undefined);
@@ -66,11 +112,9 @@ export default function App() {
   const historyRequestInFlight = useRef(false);
   const mutationRefreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const [activeTab, setActiveTab] = useState<ActiveTab>('projects');
-  const [selectedCategoryId, setSelectedCategoryId] = useState<string>('all');
-  const [drawer, setDrawer] = useState<DrawerState>({ type: 'closed' });
-  const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+
+  const reviews = useQuoteReviews();
 
   const pushToast = useCallback((text: string, tone: ToastMessage['tone'] = 'success') => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -107,7 +151,7 @@ export default function App() {
       setGatePhase('ready');
     } catch (err) {
       if (err instanceof ApiError) {
-        if (err.code === 'APPS_SCRIPT_NOT_CONFIGURED') {
+        if (err.code === 'SUPABASE_NOT_CONFIGURED') {
           setGateMessage(err.message);
           setGatePhase('unconfigured');
           return;
@@ -244,73 +288,9 @@ export default function App() {
     setData(null);
     setHistoryData(null);
     setHistoryLoadError(null);
-    setDrawer({ type: 'closed' });
-    setConfirmDialog(null);
+    navigate(TAB_PATHS.projects, { replace: true });
     setGatePhase('signed_out');
   };
-
-  const kpis = useMemo(() => {
-    if (!data) {
-      return {
-        vendorCount: 0,
-        categoryCount: 0,
-        waitingPackageCount: 0,
-        waitingVendorCount: 0,
-        readyForReviewPackageCount: 0,
-        submittedQuoteCount: 0,
-        archivedProjectCount: 0,
-      };
-    }
-
-    const archivedProjectIds = new Set(
-      data.projects.filter((project) => Boolean(project.archivedAt)).map((project) => project.id),
-    );
-    const activeQuotes = data.quotes.filter(
-      (q) => !q.archivedAt && !archivedProjectIds.has(q.projectId),
-    );
-    const waitingQuotes = activeQuotes.filter((q) => q.status === 'waiting');
-    const waitingPackageCount = new Set(
-      waitingQuotes.map((q) => `${q.projectId}:${q.categoryId}`),
-    ).size;
-
-    const packageQuotesMap = new Map<string, typeof activeQuotes>();
-    activeQuotes.forEach((q) => {
-      const key = `${q.projectId}:${q.categoryId}`;
-      const list = packageQuotesMap.get(key) ?? [];
-      list.push(q);
-      packageQuotesMap.set(key, list);
-    });
-
-    let readyForReviewPackageCount = 0;
-    let submittedQuoteCount = 0;
-    packageQuotesMap.forEach((pkgQuotes) => {
-      const hasApproved = pkgQuotes.some((q) => q.status === 'approved');
-      const incoming = pkgQuotes.filter(
-        (q) => q.status === 'submitted' || q.status === 'negotiating',
-      );
-      if (!hasApproved && incoming.length > 0) {
-        readyForReviewPackageCount += 1;
-        submittedQuoteCount += incoming.length;
-      }
-    });
-
-    const archivedProjectCount =
-      data.archivedProjectCount ??
-      new Set([
-        ...data.projects.filter((project) => Boolean(project.archivedAt)).map((project) => project.id),
-        ...data.quotes.filter((q) => Boolean(q.archivedAt)).map((q) => q.projectId),
-      ]).size;
-
-    return {
-      vendorCount: data.vendors.length,
-      categoryCount: data.categories.length,
-      waitingPackageCount,
-      waitingVendorCount: waitingQuotes.length,
-      readyForReviewPackageCount,
-      submittedQuoteCount,
-      archivedProjectCount,
-    };
-  }, [data]);
 
   if (gatePhase === 'initializing' || gatePhase === 'verifying') {
     return (
@@ -351,10 +331,88 @@ export default function App() {
   if (!data) return null;
 
   const { userProfile, categories, projects, vendors, quotes } = data;
-  const isApprover = userProfile.role === 'approver';
   const activeProjects = projects.filter((project) => !project.archivedAt);
 
-  const handleAddCategory = async (name: string) => {
+  const selectedProject = projects.find((project) => project.id === selectedProjectId) ?? null;
+  const selectedVendor = vendors.find((vendor) => vendor.id === selectedVendorId) ?? null;
+  const selectedCategory = categories.find((category) => category.id === selectedCategoryId) ?? null;
+
+  const history: HistorySource = {
+    quotes: historyData?.quotes ?? null,
+    loading: historyLoading,
+    error: historyLoadError,
+    load: requestHistoryData,
+  };
+
+  const handleNavigate = (tab: ActiveTab) => {
+    navigate(TAB_PATHS[tab]);
+  };
+
+  const openProjectDetail = (projectId: string) => {
+    navigate(`${TAB_PATHS.projects}/${encodeURIComponent(projectId)}`);
+  };
+
+  const openVendorDetail = (vendorId: string) => {
+    navigate(`${TAB_PATHS.vendors}/${encodeURIComponent(vendorId)}`);
+  };
+
+  const openHistoryDetail = (target: HistoryDetailTarget) => {
+    const projectPath = `${TAB_PATHS.history}/projects/${encodeURIComponent(target.projectId)}`;
+    navigate(
+      target.kind === 'project'
+        ? projectPath
+        : `${projectPath}/categories/${encodeURIComponent(target.categoryId)}`,
+    );
+  };
+
+  const closeHistoryDetail = () => navigate(TAB_PATHS.history, { replace: true });
+
+  const openCategoryDetail = (categoryId: string) => {
+    navigate(`${TAB_PATHS.categories}/${encodeURIComponent(categoryId)}`);
+  };
+
+  const resolveBreadcrumbs = (): HeaderCrumb[] | undefined => {
+    if (activeTab === 'projects' && selectedProject) {
+      return [
+        { label: 'Proyek', onClick: () => navigate(TAB_PATHS.projects) },
+        { label: 'Detail Proyek' },
+      ];
+    }
+    if (activeTab === 'vendors' && selectedVendor) {
+      return [{ label: 'Vendor', onClick: () => navigate(TAB_PATHS.vendors) }, { label: 'Detail Vendor' }];
+    }
+    if (activeTab === 'categories' && selectedCategory) {
+      return [
+        { label: 'Kategori Vendor', onClick: () => navigate(TAB_PATHS.categories) },
+        { label: 'Detail Kategori' },
+      ];
+    }
+    if (activeTab === 'history' && historyDetail) {
+      return [{ label: 'Arsip', onClick: closeHistoryDetail }, { label: 'Detail Arsip' }];
+    }
+    return undefined;
+  };
+
+  const activityContext = (
+    projectId: string,
+    categoryId: string,
+    title: string,
+    kind: NotificationKind,
+  ): ActivityContext => ({
+    projectId,
+    categoryId,
+    actor: formatActor(userProfile.email, data?.userNamesByEmail),
+    title,
+    kind,
+  });
+
+  const vendorNameOf = (vendorId: string) =>
+    vendors.find((vendor) => vendor.id === vendorId)?.name ?? 'vendor ini';
+
+  const categoryNameOf = (categoryId: string) =>
+    categories.find((category) => category.id === categoryId)?.name ?? 'kategori';
+
+  const handleCreateCategory = async (name: string) => {
     const res = await procurementApi.addCategory(name);
     applyBootstrapUpdate((current) => ({
       ...current,
@@ -364,6 +422,11 @@ export default function App() {
     }));
     pushToast(`Kategori "${res.category.name}" berhasil ditambahkan.`);
     refreshAfterMutation();
+    return res.category;
+  };
+
+  const handleAddCategory = async (name: string) => {
+    await handleCreateCategory(name);
   };
 
   const handleDeleteCategory = async (id: string) => {
@@ -372,17 +435,22 @@ export default function App() {
       ...current,
       categories: current.categories.filter((category) => category.id !== id),
     }));
-    if (selectedCategoryId === id) setSelectedCategoryId('all');
     pushToast('Kategori berhasil dihapus.');
     refreshAfterMutation();
   };
 
-  const handleSaveProject = async (input: {
-    id?: string;
-    name: string;
-    comparisonSheetUrl: string;
-    attachment?: File;
-  }) => {
+  const handleUpdateCategory = async (id: string, name: string) => {
+    const res = await procurementApi.updateCategory(id, name);
+    applyBootstrapUpdate((current) => ({
+      ...current,
+      categories: current.categories.map((category) =>
+        category.id === id ? res.category : category,
+      ),
+    }));
+    pushToast(`Kategori "${res.category.name}" berhasil diperbarui.`);
+  };
+
+  const handleSaveProject = async (input: ProjectFormValues) => {
     if (input.id) {
       const res = await procurementApi.updateProject({
         id: input.id,
@@ -399,10 +467,10 @@ export default function App() {
         projects: current.projects.map((project) =>
           project.id === input.id
             ? {
-                ...project,
-                name: input.name,
-                comparisonSheetUrl: res.project.comparisonSheetUrl,
-              }
+              ...project,
+              name: input.name,
+              comparisonSheetUrl: res.project.comparisonSheetUrl,
+            }
             : project,
         ),
       }));
@@ -423,56 +491,52 @@ export default function App() {
     refreshAfterMutation();
   };
 
-  const handleSaveVendor = async (input: {
-    id?: string;
-    name: string;
-    categoryId: string;
-    newCategoryName?: string;
-    pic: string;
-    description: string;
-    chatContact: string;
-  }) => {
-    if (input.id) {
-      await procurementApi.updateVendor({
-        id: input.id,
-        name: input.name,
-        categoryId: input.categoryId,
-        newCategoryName: input.newCategoryName,
-        pic: input.pic,
-        description: input.description,
-        chatContact: input.chatContact,
-      });
-      applyBootstrapUpdate((current) => ({
-        ...current,
-        vendors: current.vendors.map((vendor) =>
-          vendor.id === input.id
-            ? {
-                ...vendor,
-                name: input.name,
-                categoryId: input.categoryId || vendor.categoryId,
-                pic: input.pic,
-                description: input.description,
-                chatContact: input.chatContact,
-              }
-            : vendor,
-        ),
-      }));
-      pushToast(`Data vendor "${input.name}" berhasil diperbarui.`);
-    } else {
-      const res = await procurementApi.addVendor({
-        name: input.name,
-        categoryId: input.categoryId,
-        newCategoryName: input.newCategoryName,
-        pic: input.pic,
-        description: input.description,
-        chatContact: input.chatContact,
-      });
-      applyBootstrapUpdate((current) => ({
-        ...current,
-        vendors: [...current.vendors, res.vendor],
-      }));
-      pushToast(`Vendor "${res.vendor.name}" berhasil didaftarkan.`);
+  const handleCreateVendor = async (input: VendorFormValues) => {
+    const res = await procurementApi.addVendor({
+      name: input.name,
+      categoryId: input.categoryId,
+      pic: input.pic,
+      description: input.description,
+      chatContact: input.chatContact,
+    });
+    applyBootstrapUpdate((current) => ({
+      ...current,
+      vendors: [...current.vendors, res.vendor],
+    }));
+    pushToast(`Vendor "${res.vendor.name}" berhasil didaftarkan.`);
+    refreshAfterMutation();
+    return res.vendor;
+  };
+
+  const handleSaveVendor = async (input: VendorFormValues) => {
+    if (!input.id) {
+      await handleCreateVendor(input);
+      return;
     }
+    await procurementApi.updateVendor({
+      id: input.id,
+      name: input.name,
+      categoryId: input.categoryId,
+      pic: input.pic,
+      description: input.description,
+      chatContact: input.chatContact,
+    });
+    applyBootstrapUpdate((current) => ({
+      ...current,
+      vendors: current.vendors.map((vendor) =>
+        vendor.id === input.id
+          ? {
+            ...vendor,
+            name: input.name,
+            categoryId: input.categoryId || vendor.categoryId,
+            pic: input.pic,
+            description: input.description,
+            chatContact: input.chatContact,
+          }
+          : vendor,
+      ),
+    }));
+    pushToast(`Data vendor "${input.name}" berhasil diperbarui.`);
     refreshAfterMutation();
   };
 
@@ -490,17 +554,12 @@ export default function App() {
     refreshAfterMutation();
   };
 
-  const handleSaveQuote = async (input: {
-    id?: string;
-    vendorId: string;
-    projectId: string;
-    amount: number | null;
-    status: Parameters<typeof procurementApi.addQuote>[0]['status'];
-    notes: string;
-    originalQuoteUrl: string;
-    attachment?: File;
-  }) => {
+  const handleSaveQuote = async (input: QuoteFormValues) => {
     if (input.id) {
+      const existing = quotes.find((quote) => quote.id === input.id);
+      const wasOnReview =
+        existing !== undefined &&
+        getQuoteStage(existing, reviews.snapshot.quotes[existing.id]) === 'on_review';
       const res = await procurementApi.updateQuote({
         id: input.id,
         amount: input.amount,
@@ -519,6 +578,17 @@ export default function App() {
           quote.id === input.id ? { ...quote, ...res.quote } : quote,
         ),
       }));
+      if (existing && wasOnReview) {
+        await reviews.markRevised({
+          ...activityContext(
+            existing.projectId,
+            existing.categoryId,
+            `Penawaran ${vendorNameOf(existing.vendorId)} direvisi`,
+            'quote_revised',
+          ),
+          quoteId: existing.id,
+        });
+      }
       pushToast('Penawaran berhasil diperbarui.');
     } else {
       const res = await procurementApi.addQuote({
@@ -555,16 +625,21 @@ export default function App() {
     applyBootstrapUpdate((current) => ({
       ...current,
       quotes: current.quotes.map((quote) => {
-        if (quote.projectId !== res.projectId || quote.categoryId !== res.categoryId || quote.archivedAt) {
+        if (
+          quote.projectId !== res.projectId ||
+          quote.categoryId !== res.categoryId ||
+          quote.archivedAt ||
+          quote.vendorArchivedAt
+        ) {
           return quote;
         }
         return quote.id === res.quoteId
           ? {
-              ...quote,
-              status: 'approved',
-              approvedAt: res.approvedAt,
-              approvedBy: res.approvedBy,
-            }
+            ...quote,
+            status: 'approved',
+            approvedAt: res.approvedAt,
+            approvedBy: res.approvedBy,
+          }
           : { ...quote, status: 'rejected', approvedAt: null, approvedBy: null };
       }),
     }));
@@ -572,20 +647,49 @@ export default function App() {
     refreshAfterMutation();
   };
 
-  const handleCancelApproval = async (projectId: string, categoryId: string) => {
+  const handleCancelApproval = async (
+    projectId: string,
+    categoryId: string,
+    quoteIds: string[],
+  ) => {
     await procurementApi.cancelApproval(projectId, categoryId);
     applyBootstrapUpdate((current) => ({
       ...current,
       quotes: current.quotes.map((quote) =>
         quote.projectId === projectId &&
-        quote.categoryId === categoryId &&
-        (quote.status === 'approved' || quote.status === 'rejected')
+          quote.categoryId === categoryId &&
+          !quote.vendorArchivedAt &&
+          (quote.status === 'approved' || quote.status === 'rejected')
           ? { ...quote, status: 'submitted', approvedAt: null, approvedBy: null }
           : quote,
       ),
     }));
-    pushToast('Persetujuan paket berhasil dibatalkan.', 'info');
+    await reviews.resetPackage({
+      ...activityContext(
+        projectId,
+        categoryId,
+        `Persetujuan kategori ${categoryNameOf(categoryId)} dibatalkan`,
+        'approval_cancelled',
+      ),
+      quoteIds,
+    });
+    pushToast('Persetujuan kategori berhasil dibatalkan.', 'info');
     refreshAfterMutation();
+  };
+
+  const handleSubmitReview = async (row: QuoteRow, values: ReviewFormValues) => {
+    const vendorName = row.vendor?.name ?? 'vendor ini';
+    await reviews.submitReview({
+      ...activityContext(
+        row.quote.projectId,
+        row.quote.categoryId,
+        `Review penawaran ${vendorName}: ${getReviewAspectLabel(values.aspect)}`,
+        'quote_reviewed',
+      ),
+      ...values,
+      quoteId: row.quote.id,
+    });
+    pushToast(`Review untuk "${vendorName}" berhasil dikirim.`);
   };
 
   const handleArchivePackage = async (projectId: string, categoryId: string) => {
@@ -622,13 +726,35 @@ export default function App() {
         quotes: [...historyQuotes.values()],
       };
     });
-    pushToast('Paket pekerjaan berhasil diarsipkan ke History.');
+    pushToast('Kategori pekerjaan berhasil diarsipkan.');
     refreshAfterMutation();
   };
 
   const handleUnarchivePackage = async (projectId: string, categoryId: string) => {
     await procurementApi.unarchivePackage(projectId, categoryId);
-    pushToast('Paket dikembalikan ke daftar proyek aktif.', 'info');
+    const restoredQuotes: Quote[] = (historyData?.quotes ?? [])
+      .filter((quote) => quote.projectId === projectId && quote.categoryId === categoryId)
+      .map((quote) => ({ ...quote, archivedAt: null, archivedBy: null }));
+    const restoredIds = new Set(restoredQuotes.map((quote) => quote.id));
+    applyBootstrapUpdate((current) => ({
+      ...current,
+      quotes: [
+        ...current.quotes.filter((quote) => !restoredIds.has(quote.id)),
+        ...restoredQuotes,
+      ],
+    }));
+    setHistoryData((current) => {
+      if (!current) return current;
+      const remainingQuotes = current.quotes.filter((quote) => !restoredIds.has(quote.id));
+      const projectIdsWithHistory = new Set(remainingQuotes.map((quote) => quote.projectId));
+      return {
+        projects: current.projects.filter(
+          (project) => project.archivedAt || projectIdsWithHistory.has(project.id),
+        ),
+        quotes: remainingQuotes,
+      };
+    });
+    pushToast('Kategori dikembalikan ke daftar proyek aktif.', 'info');
     refreshAfterMutation();
   };
 
@@ -640,7 +766,7 @@ export default function App() {
         quote.id === quoteId ? { ...quote, ...res.quote } : quote,
       ),
     }));
-    pushToast('Vendor diarsipkan di Per Proyek dan tidak dimasukkan ke History.');
+    pushToast('Vendor diarsipkan di Per Proyek dan tidak dimasukkan ke Arsip.');
     refreshAfterMutation();
   };
 
@@ -668,27 +794,27 @@ export default function App() {
     }));
     const archivedProject = projects.find((project) => project.id === projectId);
     if (archivedProject) {
-    setHistoryData((current) => {
-      if (!current) return current;
-      const projectQuotes = new Map(
-        [
-          ...current.quotes.filter((quote) => quote.projectId === projectId),
-          ...quotes.filter((quote) => quote.projectId === projectId),
-        ].map((quote) => [quote.id, quote]),
-      );
-      return {
-        projects: [
-          ...current.projects.filter((project) => project.id !== projectId),
-          { ...archivedProject, archivedAt: res.archivedAt, archivedBy: res.archivedBy },
-        ],
-        quotes: [
-          ...current.quotes.filter((quote) => quote.projectId !== projectId),
-          ...projectQuotes.values(),
-        ],
-      };
-    });
+      setHistoryData((current) => {
+        if (!current) return current;
+        const projectQuotes = new Map(
+          [
+            ...current.quotes.filter((quote) => quote.projectId === projectId),
+            ...quotes.filter((quote) => quote.projectId === projectId),
+          ].map((quote) => [quote.id, quote]),
+        );
+        return {
+          projects: [
+            ...current.projects.filter((project) => project.id !== projectId),
+            { ...archivedProject, archivedAt: res.archivedAt, archivedBy: res.archivedBy },
+          ],
+          quotes: [
+            ...current.quotes.filter((quote) => quote.projectId !== projectId),
+            ...projectQuotes.values(),
+          ],
+        };
+      });
     }
-    pushToast('Proyek berhasil diarsipkan ke History.');
+    pushToast('Proyek berhasil diarsipkan.');
     refreshAfterMutation();
   };
 
@@ -707,16 +833,16 @@ export default function App() {
         ...(historyData
           ? projectQuotes
           : current.quotes.filter(
-              (quote) => quote.projectId === projectId && !quote.archivedAt,
-            )),
+            (quote) => quote.projectId === projectId && !quote.archivedAt,
+          )),
       ],
     }));
     setHistoryData((current) => {
       if (!current) return current;
-      const quotes = current.quotes.filter(
+      const remainingQuotes = current.quotes.filter(
         (quote) => quote.projectId !== projectId || Boolean(quote.archivedAt),
       );
-      const projectStillHasHistory = quotes.some((quote) => quote.projectId === projectId);
+      const projectStillHasHistory = remainingQuotes.some((quote) => quote.projectId === projectId);
       return {
         projects: current.projects
           .map((project) =>
@@ -725,334 +851,211 @@ export default function App() {
               : project,
           )
           .filter((project) => project.id !== projectId || projectStillHasHistory),
-        quotes,
+        quotes: remainingQuotes,
       };
     });
     pushToast('Proyek dikembalikan ke daftar proyek aktif.', 'info');
     refreshAfterMutation();
   };
 
+  const projectDetailActions: ProjectDetailActions = {
+    saveProject: handleSaveProject,
+    saveQuote: handleSaveQuote,
+    deleteQuote: handleDeleteQuote,
+    archiveQuote: handleArchiveVendorQuote,
+    restoreQuote: handleUnarchiveVendorQuote,
+    archivePackage: handleArchivePackage,
+    archiveProject: handleArchiveProject,
+    restoreProject: handleUnarchiveProject,
+    approveQuote: handleApproveQuote,
+    cancelApproval: handleCancelApproval,
+    submitReview: handleSubmitReview,
+  };
+
   return (
-    <div className="min-h-screen bg-[#f7f8fa] text-[#272422]">
-      <header className="sticky top-0 z-30 border-b border-[#e6e8ec] bg-white">
-        <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-4 px-4 sm:gap-8 sm:px-6">
-          <a
-            href="#top"
-            onClick={(e) => {
-              e.preventDefault();
-              setActiveTab('projects');
-            }}
-            className="text-base font-bold tracking-tight text-[#033367] whitespace-nowrap shrink-0 sm:text-lg"
-          >
-            Pantau Vendor
-          </a>
-          
-          <div className="flex items-center gap-2.5 shrink-0">
-            <div className="hidden text-right sm:block">
-              <div className="max-w-[160px] truncate text-xs font-bold text-[#0a172e]">
-                {userProfile.name}
-              </div>
-              <div className="text-[11px] font-medium text-[#272422]/65">
-                {isApprover ? 'Approver' : 'Requester'}
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setDrawer({ type: 'quote' })}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#033367] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#0a172e] whitespace-nowrap shrink-0 sm:px-4 sm:text-sm"
-            >
-              <Plus className="h-4 w-4" />
-              <span>Penawaran</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => void handleSignOut()}
-              title="Keluar akun"
-              aria-label="Keluar akun"
-              className="inline-flex h-[38px] w-[38px] items-center justify-center rounded-lg border border-[#d6dae2] bg-white text-[#272422]/75 transition-colors hover:bg-[#f7f8fa] hover:text-[#0a172e] shrink-0"
-            >
-              <LogOut className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-[1200px] space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-[#0a172e] sm:text-2xl">
-              Ekspansi Klinik WM Center
-            </h1>
-            <p className="mt-1 text-sm text-[#272422]/70">
-              Pendataan vendor, perbandingan penawaran harga, dan persetujuan pengadaan cabang baru.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
-            <button
-              type="button"
-              onClick={() => setDrawer({ type: 'vendor' })}
-              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg border border-[#d6dae2] bg-white px-3.5 text-xs font-semibold text-[#0a172e] transition-colors hover:border-[#033367]/40 hover:bg-[#f7f8fa] whitespace-nowrap"
-            >
-              <UserPlus className="h-4 w-4 text-[#033367]" />
-              <span>+ Vendor</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setDrawer({ type: 'project' })}
-              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg border border-[#d6dae2] bg-white px-3.5 text-xs font-semibold text-[#0a172e] transition-colors hover:border-[#033367]/40 hover:bg-[#f7f8fa] whitespace-nowrap"
-            >
-              <FolderPlus className="h-4 w-4 text-[#033367]" />
-              <span>+ Proyek</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setDrawer({ type: 'category' })}
-              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg border border-[#d6dae2] bg-white px-3.5 text-xs font-semibold text-[#0a172e] transition-colors hover:border-[#033367]/40 hover:bg-[#f7f8fa] whitespace-nowrap"
-            >
-              <Layers className="h-4 w-4 text-[#033367]" />
-              <span>Kategori Vendor</span>
-            </button>
-            <button
-              type="button"
-              disabled={refreshing}
-              onClick={() => {
-                if (mutationRefreshTimer.current !== null) {
-                  clearTimeout(mutationRefreshTimer.current);
-                  mutationRefreshTimer.current = null;
-                }
-                void loadBootstrap(false, true);
-              }}
-              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg border border-[#d6dae2] bg-white px-3.5 text-xs font-semibold text-[#272422]/80 transition-colors hover:bg-[#f7f8fa] disabled:opacity-50 whitespace-nowrap"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
-              <span>{refreshing ? 'Memuat...' : 'Segarkan'}</span>
-            </button>
-          </div>
-        </div>
-
-        <section className="grid grid-cols-1 overflow-hidden rounded-xl border border-[#e6e8ec] bg-white sm:grid-cols-3 sm:divide-x sm:divide-[#e6e8ec] divide-y sm:divide-y-0">
-          <div className="px-5 py-4">
-            <div className="text-xs font-semibold tracking-wide text-[#272422]/60">
-              Vendor Terdaftar
-            </div>
-            <div className="mt-1.5 text-2xl font-bold text-[#0a172e] tabular-nums">
-              {kpis.vendorCount}
-            </div>
-            <div className="mt-1 text-xs text-[#272422]/60 tabular-nums">
-              {kpis.categoryCount} kategori pekerjaan
-            </div>
-          </div>
-
-          <div className="px-5 py-4">
-            <div className="text-xs font-semibold tracking-wide text-[#272422]/60">
-              Menunggu Penawaran
-            </div>
-            <div className="mt-1.5 text-2xl font-bold text-[#0a172e] tabular-nums">
-              {kpis.waitingPackageCount}
-            </div>
-            <div className="mt-1 text-xs text-[#272422]/60 tabular-nums">
-              paket · {kpis.waitingVendorCount} vendor belum mengirim harga
-            </div>
-          </div>
-
-          <div className="px-5 py-4">
-            <div className="text-xs font-semibold tracking-wide text-[#272422]/60">
-              Siap Ditinjau (Approval)
-            </div>
-            <div className="mt-1.5 text-2xl font-bold text-[#ef8423] tabular-nums">
-              {kpis.readyForReviewPackageCount}
-            </div>
-            <div className="mt-1 text-xs text-[#272422]/60 tabular-nums">
-              paket · {kpis.submittedQuoteCount} penawaran siap dinilai
-            </div>
-          </div>
-        </section>
-
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <div className="grid grid-cols-3 rounded-xl border border-[#e6e8ec] bg-white p-1 md:inline-flex">
-            <button
-              type="button"
-              onClick={() => setActiveTab('projects')}
-              className={`min-h-[38px] rounded-lg px-3.5 text-xs font-semibold transition-colors whitespace-nowrap sm:text-sm ${
-                activeTab === 'projects'
-                  ? 'bg-[#033367] text-white'
-                  : 'text-[#272422]/75 hover:text-[#0a172e]'
-              }`}
-            >
-              Per Proyek
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('vendors')}
-              className={`min-h-[38px] rounded-lg px-3.5 text-xs font-semibold transition-colors whitespace-nowrap sm:text-sm ${
-                activeTab === 'vendors'
-                  ? 'bg-[#033367] text-white'
-                  : 'text-[#272422]/75 hover:text-[#0a172e]'
-              }`}
-            >
-              Semua Vendor
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('history')}
-              className={`min-h-[38px] rounded-lg px-3.5 text-xs font-semibold transition-colors whitespace-nowrap tabular-nums sm:text-sm ${
-                activeTab === 'history'
-                  ? 'bg-[#033367] text-white'
-                  : 'text-[#272422]/75 hover:text-[#0a172e]'
-              }`}
-            >
-              History ({kpis.archivedProjectCount})
-            </button>
-          </div>
-
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
-            <button
-              type="button"
-              onClick={() => setSelectedCategoryId('all')}
-              className={`min-h-[36px] shrink-0 rounded-lg border px-3 text-xs font-semibold transition-colors whitespace-nowrap ${
-                selectedCategoryId === 'all'
-                  ? 'border-[#033367] bg-[#033367]/8 text-[#033367]'
-                  : 'border-[#d6dae2] bg-white text-[#272422]/75 hover:border-[#033367]/40 hover:text-[#0a172e]'
-              }`}
-            >
-              Semua
-            </button>
-            {categories.map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => setSelectedCategoryId(cat.id)}
-                className={`min-h-[36px] shrink-0 rounded-lg border px-3 text-xs font-semibold transition-colors whitespace-nowrap ${
-                  selectedCategoryId === cat.id
-                    ? 'border-[#033367] bg-[#033367]/8 text-[#033367]'
-                    : 'border-[#d6dae2] bg-white text-[#272422]/75 hover:border-[#033367]/40 hover:text-[#0a172e]'
-                }`}
-              >
-                {cat.name}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {activeTab === 'projects' && (
-          <ProjectQuotesView
+    <>
+      <AppLayout
+        user={userProfile}
+        activeTab={activeTab}
+        breadcrumbs={resolveBreadcrumbs()}
+        headerActions={
+          <NotificationCenter
+            email={userProfile.email}
             role={userProfile.role}
+            quotes={quotes}
+            vendors={vendors}
             projects={projects}
             categories={categories}
-            vendors={vendors}
-            quotes={quotes}
-            historyQuotes={historyData?.quotes ?? null}
-            historyLoading={historyLoading}
-            historyLoadError={historyLoadError}
-            archivedPackageProjectIds={data.archivedPackageProjectIds ?? []}
-            selectedCategoryId={selectedCategoryId}
-            onLoadHistoryData={requestHistoryData}
-            onAddProject={() => setDrawer({ type: 'project' })}
-            onEditProject={(project) => setDrawer({ type: 'project', project })}
-            onAddQuoteForProject={(projectId) =>
-              setDrawer({ type: 'quote', defaultProjectId: projectId })
-            }
-            onEditQuote={(quote) => setDrawer({ type: 'quote', quote })}
-            onDeleteQuote={handleDeleteQuote}
-            onApproveQuote={handleApproveQuote}
-            onCancelApproval={handleCancelApproval}
-            onArchivePackage={handleArchivePackage}
-            onArchiveVendorQuote={handleArchiveVendorQuote}
-            onUnarchiveVendorQuote={handleUnarchiveVendorQuote}
-            onArchiveProject={handleArchiveProject}
-            onUnarchiveProject={handleUnarchiveProject}
-            onRequestConfirm={setConfirmDialog}
+            activity={reviews.snapshot.activity}
+            onOpenProject={openProjectDetail}
           />
-        )}
-
-        {activeTab === 'vendors' && (
-          <Suspense fallback={<ViewLoading label="Memuat daftar vendor..." />}>
-            <VendorsTableView
-              vendors={vendors}
-              categories={categories}
-              projects={projects}
-              quotes={quotes}
-              vendorHistorySummaries={data.vendorHistorySummaries}
-              selectedCategoryId={selectedCategoryId}
-              onAddVendor={() => setDrawer({ type: 'vendor' })}
-              onEditVendor={(vendor) => setDrawer({ type: 'vendor', vendor })}
-              onDeleteVendor={handleDeleteVendor}
-              onRequestConfirm={setConfirmDialog}
-            />
-          </Suspense>
-        )}
-
-        {activeTab === 'history' &&
-          (historyLoading ? (
-            <div className="rounded-xl border border-[#e6e8ec] bg-white px-6 py-10 text-center text-sm text-[#272422]/70">
-              Memuat riwayat arsip...
-            </div>
-          ) : historyLoadError ? (
-            <div className="rounded-xl border border-red-200 bg-white px-6 py-8 text-center">
-              <p role="alert" className="text-sm text-red-700">{historyLoadError}</p>
-              <button
-                type="button"
-                onClick={() => setHistoryLoadError(null)}
-                className="mt-3 min-h-[40px] rounded-lg bg-[#033367] px-4 text-sm font-semibold text-white hover:bg-[#0a172e]"
-              >
-                Coba Lagi
-              </button>
-            </div>
-          ) : historyData ? (
-            <Suspense fallback={<ViewLoading label="Menyiapkan riwayat..." />}>
-              <HistoryArchiveView
+        }
+        onNavigate={handleNavigate}
+        onSignOut={() => void handleSignOut()}
+      >
+        <Routes>
+          <Route
+            path="/categories"
+            element={
+              <CategoriesPage
                 role={userProfile.role}
-                projects={historyData.projects}
                 categories={categories}
                 vendors={vendors}
-                quotes={historyData.quotes}
-                selectedCategoryId={selectedCategoryId}
-                onUnarchivePackage={handleUnarchivePackage}
-                onUnarchiveProject={handleUnarchiveProject}
-                onRequestConfirm={setConfirmDialog}
+                onAdd={handleAddCategory}
+                onUpdate={handleUpdateCategory}
+                onDelete={handleDeleteCategory}
+                onView={openCategoryDetail}
+                onNotify={pushToast}
               />
-            </Suspense>
-          ) : null)}
-      </main>
-
-      {drawer.type !== 'closed' && (
-        <Suspense fallback={<DrawerLoading />}>
-          <Drawers
-            drawer={drawer}
-            onClose={() => setDrawer({ type: 'closed' })}
-            categories={categories}
-            projects={activeProjects}
-            vendors={vendors}
-            onAddCategory={handleAddCategory}
-            onDeleteCategory={handleDeleteCategory}
-            onSaveProject={handleSaveProject}
-            onSaveVendor={handleSaveVendor}
-            onSaveQuote={handleSaveQuote}
-            onRequestConfirm={setConfirmDialog}
+            }
           />
-        </Suspense>
-      )}
-
-      <ConfirmModal
-        dialog={confirmDialog}
-        onClose={() => setConfirmDialog(null)}
-      />
+          <Route
+            path="/categories/:categoryId"
+            element={
+              selectedCategory ? (
+                <CategoryDetailPage
+                  key={selectedCategory.id}
+                  role={userProfile.role}
+                  category={selectedCategory}
+                  categories={categories}
+                  vendors={vendors}
+                  projects={projects}
+                  quotes={quotes}
+                  vendorHistorySummaries={data.vendorHistorySummaries}
+                  onUpdate={handleUpdateCategory}
+                  onDelete={handleDeleteCategory}
+                  onOpenVendor={openVendorDetail}
+                  onNotify={pushToast}
+                />
+              ) : (
+                <Navigate to={TAB_PATHS.categories} replace />
+              )
+            }
+          />
+          <Route
+            path="/projects"
+            element={
+              <ProjectsPage
+                role={userProfile.role}
+                projects={projects}
+                quotes={quotes}
+                vendors={vendors}
+                categories={categories}
+                history={history}
+                onView={openProjectDetail}
+                onSaveProject={handleSaveProject}
+                onArchiveProject={handleArchiveProject}
+                onRestoreProject={handleUnarchiveProject}
+                onNotify={pushToast}
+              />
+            }
+          />
+          <Route
+            path="/projects/:projectId"
+            element={
+              selectedProject ? (
+                <ProjectDetailPage
+                  key={selectedProject.id}
+                  role={userProfile.role}
+                  userNamesByEmail={data.userNamesByEmail}
+                  project={selectedProject}
+                  activeProjects={activeProjects}
+                  categories={categories}
+                  vendors={vendors}
+                  quotes={quotes}
+                  history={history}
+                  reviews={reviews.snapshot}
+                  actions={projectDetailActions}
+                  onNotify={pushToast}
+                />
+              ) : (
+                <Navigate to={TAB_PATHS.projects} replace />
+              )
+            }
+          />
+          <Route
+            path="/vendors"
+            element={
+              <VendorsPage
+                role={userProfile.role}
+                vendors={vendors}
+                categories={categories}
+                projects={projects}
+                quotes={quotes}
+                vendorHistorySummaries={data.vendorHistorySummaries}
+                onSave={handleSaveVendor}
+                onDelete={handleDeleteVendor}
+                onCreateCategory={handleCreateCategory}
+                onView={openVendorDetail}
+                onNotify={pushToast}
+              />
+            }
+          />
+          <Route
+            path="/vendors/:vendorId"
+            element={
+              selectedVendor ? (
+                <VendorDetailPage
+                  key={selectedVendor.id}
+                  role={userProfile.role}
+                  currentUserEmail={userProfile.email}
+                  userNamesByEmail={data.userNamesByEmail}
+                  vendor={selectedVendor}
+                  categories={categories}
+                  projects={projects}
+                  quotes={quotes}
+                  historyQuotes={historyData?.quotes ?? null}
+                  historyLoading={historyLoading}
+                  historyError={historyLoadError}
+                  onLoadHistory={requestHistoryData}
+                  onSave={handleSaveVendor}
+                  onCreateCategory={handleCreateCategory}
+                  onOpenProject={openProjectDetail}
+                  onNotify={pushToast}
+                />
+              ) : (
+                <Navigate to={TAB_PATHS.vendors} replace />
+              )
+            }
+          />
+          <Route
+            path="/history/*"
+            element={
+              <HistoryPage
+                role={userProfile.role}
+                userNamesByEmail={data.userNamesByEmail}
+                reviews={reviews.snapshot}
+                history={historyData}
+                loading={historyLoading}
+                error={historyLoadError}
+                categories={categories}
+                vendors={vendors}
+                detail={historyDetail}
+                onOpenDetail={openHistoryDetail}
+                onCloseDetail={closeHistoryDetail}
+                onRetry={requestHistoryData}
+                onRestoreProject={handleUnarchiveProject}
+                onRestorePackage={handleUnarchivePackage}
+                onOpenProject={openProjectDetail}
+                onNotify={pushToast}
+              />
+            }
+          />
+          <Route path="*" element={<Navigate to={TAB_PATHS.projects} replace />} />
+        </Routes>
+      </AppLayout>
 
       {toasts.length > 0 && (
         <div className="fixed bottom-4 right-4 z-50 flex max-w-sm flex-col gap-2">
           {toasts.map((toast) => (
             <div
               key={toast.id}
-              className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm font-medium shadow-lg ${
-                toast.tone === 'error'
+              className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm font-medium shadow-lg ${toast.tone === 'error'
                   ? 'border-red-200 bg-red-50 text-red-800'
                   : toast.tone === 'info'
                     ? 'border-[#fde7c2] bg-[#fde7c2] text-[#0a172e]'
                     : 'border-[#033367]/20 bg-[#0a172e] text-white'
-              }`}
+                }`}
             >
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="h-4 w-4 shrink-0" />
@@ -1072,27 +1075,6 @@ export default function App() {
           ))}
         </div>
       )}
-    </div>
-  );
-}
-
-function ViewLoading({ label }: { label: string }) {
-  return (
-    <div role="status" className="rounded-xl border border-[#e6e8ec] bg-white px-6 py-10 text-center text-sm text-[#272422]/70">
-      {label}
-    </div>
-  );
-}
-
-function DrawerLoading() {
-  return (
-    <div
-      role="status"
-      className="fixed inset-0 z-[60] grid place-items-center bg-[#0a172e]/30 px-4"
-    >
-      <div className="rounded-xl bg-white px-5 py-4 text-sm font-medium text-[#272422] shadow-lg">
-        Membuka formulir...
-      </div>
-    </div>
+    </>
   );
 }

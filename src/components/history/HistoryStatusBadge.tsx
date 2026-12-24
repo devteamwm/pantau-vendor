@@ -1,0 +1,1 @@
+export { AckStatusBadge as HistoryStatusBadge } from '@/components/shared/AckStatusBadge';
