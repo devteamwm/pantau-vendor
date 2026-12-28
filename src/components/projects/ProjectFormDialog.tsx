@@ -79,6 +79,7 @@ export function ProjectFormDialog({
       open={open}
       onOpenChange={onOpenChange}
       title={project ? 'Edit Proyek' : 'Tambah Proyek'}
+      description="Lengkapi nama proyek dan lembar perbandingan penawarannya."
       onSubmit={() => void handleSubmit()}
       submitting={pending}
     >

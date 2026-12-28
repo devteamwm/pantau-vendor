@@ -111,6 +111,7 @@ export function VendorFormDialog({
         open={open && !categoryDialog.open}
         onOpenChange={onOpenChange}
         title={vendor ? 'Edit Vendor' : 'Tambah Vendor'}
+        description="Lengkapi profil, kategori, dan informasi kontak vendor."
         onSubmit={() => void handleSubmit()}
         submitting={pending}
         contentClassName="sm:max-w-3xl"

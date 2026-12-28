@@ -1,4 +1,3 @@
-import { CircleCheck, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -8,19 +7,16 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
-import { cn } from '@/lib/utils';
 import type { ConfirmTone } from '@/types/confirm';
 
 interface ToneStyle {
-  icon: LucideIcon;
-  iconClass: string;
   buttonVariant: 'destructive' | 'default';
 }
 
 const TONE_STYLES: Record<ConfirmTone, ToneStyle> = {
-  danger: { icon: TriangleAlert, iconClass: 'text-destructive', buttonVariant: 'destructive' },
-  warning: { icon: TriangleAlert, iconClass: 'text-primary', buttonVariant: 'default' },
-  primary: { icon: CircleCheck, iconClass: 'text-primary', buttonVariant: 'default' },
+  danger: { buttonVariant: 'destructive' },
+  warning: { buttonVariant: 'default' },
+  primary: { buttonVariant: 'default' },
 };
 
 interface ConfirmDialogProps {
@@ -44,15 +40,14 @@ export function ConfirmDialog({
   submitting = false,
   tone = 'danger',
 }: ConfirmDialogProps) {
-  const { icon: Icon, iconClass, buttonVariant } = TONE_STYLES[tone];
+  const { buttonVariant } = TONE_STYLES[tone];
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="gap-5 sm:max-w-xl">
-        <DialogHeader className="items-center text-center sm:text-center">
-          <Icon className={cn('size-14', iconClass)} strokeWidth={1.5} />
+        <DialogHeader className="items-center px-10 text-center sm:text-center">
           <DialogTitle className="text-xl font-bold">{title}</DialogTitle>
-          <DialogDescription className="text-foreground">{description}</DialogDescription>
+          <DialogDescription className="text-sm text-muted-foreground">{description}</DialogDescription>
         </DialogHeader>
         <Separator />
         <div className="grid grid-cols-2 gap-4">

@@ -42,9 +42,9 @@ export function ImageGallery({ images, label }: ImageGalleryProps) {
 
       <Dialog open={index !== null} onOpenChange={(open) => !open && setIndex(null)}>
         <DialogContent className="gap-4 sm:max-w-3xl">
-          <DialogHeader className="text-center sm:text-center">
-            <DialogTitle className="text-base font-bold">{label}</DialogTitle>
-            <DialogDescription>
+          <DialogHeader className="border-b px-10 pb-4 text-center sm:text-center">
+            <DialogTitle className="text-xl font-bold">{label}</DialogTitle>
+            <DialogDescription className="text-sm text-muted-foreground">
               Foto {current + 1} dari {images.length}
             </DialogDescription>
           </DialogHeader>

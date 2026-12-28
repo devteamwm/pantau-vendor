@@ -18,7 +18,7 @@ import type { TimelineEvent } from '@/types/history';
 
 interface ActivityListProps {
   events: TimelineEvent[];
-  footerAction: ReactNode;
+  footerAction?: ReactNode;
   alwaysShowOtherFilter?: boolean;
   emptyDescription?: string;
   variant?: 'project' | 'vendor';
@@ -340,7 +340,12 @@ export function ActivityList({
         )}
       </div>
 
-      <div className="flex shrink-0 items-center justify-between gap-3 border-t px-5 py-3 sm:px-6">
+      <div
+        className={cn(
+          'flex shrink-0 items-center gap-3 border-t px-5 py-3 sm:px-6',
+          footerAction ? 'justify-between' : 'justify-start',
+        )}
+      >
         <p className="text-xs text-muted-foreground">
           {query.trim() || filter !== 'all'
             ? `${matching.length} dari ${events.length} aktivitas`

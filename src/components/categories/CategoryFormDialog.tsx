@@ -51,6 +51,7 @@ export function CategoryFormDialog({
       open={open}
       onOpenChange={onOpenChange}
       title={category ? 'Edit Kategori Vendor' : 'Tambah Kategori Vendor'}
+      description="Atur kategori yang digunakan untuk mengelompokkan vendor."
       onSubmit={() => void handleSubmit()}
       submitting={pending}
     >
