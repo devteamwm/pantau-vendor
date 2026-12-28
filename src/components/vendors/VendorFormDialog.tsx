@@ -1,25 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { CategoryFormDialog } from '@/components/categories/CategoryFormDialog';
-import { SELECT_TRIGGER_HEIGHT_CLASS } from '@/components/shared/fieldStyles';
 import { FormDialog } from '@/components/shared/FormDialog';
 import { FormField } from '@/components/shared/FormField';
+import { OptionSelect } from '@/components/shared/OptionSelect';
 import { TextLink } from '@/components/shared/TextLink';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useAsyncAction } from '@/hooks/useAsyncAction';
 import { useDialogState } from '@/hooks/useDialogState';
 import { getErrorMessage } from '@/lib/errors';
 import { normalizeWhatsAppUrl } from '@/lib/formatters';
-import { cn } from '@/lib/utils';
 import type { Category, Vendor } from '@/types/procurement';
 import type { VendorFormValues } from '@/types/vendor';
 
@@ -60,6 +52,10 @@ export function VendorFormDialog({
   const [error, setError] = useState<string | null>(null);
   const { pending, run } = useAsyncAction();
   const categoryDialog = useDialogState<Category>();
+  const categoryOptions = useMemo(
+    () => categories.map((category) => ({ value: category.id, label: category.name })),
+    [categories],
+  );
 
   useEffect(() => {
     if (open) {
@@ -129,31 +125,22 @@ export function VendorFormDialog({
 
           <FormField id="vendor-category" label="Kategori vendor" required>
             <div className="flex">
-              <Select
+              <OptionSelect
+                id="vendor-category"
                 value={form.categoryId}
-                onValueChange={(value) => updateField('categoryId', value)}
-              >
-                <SelectTrigger
-                  id="vendor-category"
-                  className={cn(SELECT_TRIGGER_HEIGHT_CLASS, 'w-full min-w-0 flex-1 rounded-r-none')}
-                >
-                  <SelectValue placeholder="Pilih kategori vendor" />
-                </SelectTrigger>
-                <SelectContent>
-                  {categories.map((category) => (
-                    <SelectItem key={category.id} value={category.id}>
-                      {category.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                onChange={(value) => updateField('categoryId', value)}
+                options={categoryOptions}
+                placeholder="Pilih kategori vendor"
+                searchable
+                className="min-w-0 flex-1 rounded-r-none"
+              />
               <Button
                 type="button"
                 variant="outline"
                 size="icon"
                 aria-label="Tambah kategori baru"
                 onClick={() => categoryDialog.show()}
-                className="size-11 shrink-0 rounded-l-none border-l-0"
+                className="size-11 shrink-0 rounded-l-none border-l-0 bg-card hover:bg-card"
               >
                 <Plus className="size-4" />
               </Button>

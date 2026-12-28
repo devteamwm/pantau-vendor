@@ -14,7 +14,7 @@ export function AmountField({ id, value, onChange, disabled = false }: AmountFie
   return (
     <div className="grid gap-2">
       <div className="flex">
-        <span className="inline-flex h-11 items-center rounded-l-md border border-r-0 bg-muted px-3 text-sm text-muted-foreground">
+        <span className="inline-flex h-11 items-center rounded-l-md border border-r-0 bg-card px-3 text-sm text-muted-foreground">
           Rp
         </span>
         <Input

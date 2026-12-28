@@ -861,6 +861,8 @@ export default function App() {
   const projectDetailActions: ProjectDetailActions = {
     saveProject: handleSaveProject,
     saveQuote: handleSaveQuote,
+    createVendor: handleCreateVendor,
+    createCategory: handleCreateCategory,
     deleteQuote: handleDeleteQuote,
     archiveQuote: handleArchiveVendorQuote,
     restoreQuote: handleUnarchiveVendorQuote,

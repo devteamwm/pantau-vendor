@@ -144,12 +144,14 @@ export function VendorsPage({
             value={categoryFilter}
             options={categoryOptions}
             onChange={handleFilterChange(setCategoryFilter)}
+            searchable
           />
           <FilterSelect
             label="Penawaran"
             value={offerFilter}
             options={OFFER_FILTER_OPTIONS}
             onChange={handleFilterChange(setOfferFilter)}
+            matchTriggerWidth
           />
         </div>
 

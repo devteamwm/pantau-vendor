@@ -315,6 +315,8 @@ export function ProjectDetailPage({
             project={project}
             vendors={vendors}
             categories={categories}
+            onCreateVendor={actions.createVendor}
+            onCreateCategory={actions.createCategory}
             onSubmit={actions.saveQuote}
           />
         </>
