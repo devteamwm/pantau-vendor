@@ -56,7 +56,7 @@ export function VendorQuotesTable({ rows, emptyMessage, onOpenProject }: VendorQ
                   type="button"
                   variant="link"
                   onClick={() => onOpenProject(row.quote.projectId)}
-                  className="h-auto p-0 text-xs font-semibold underline"
+                  className="h-auto p-0 text-xs font-semibold hover:no-underline"
                 >
                   {row.projectName}
                 </Button>
