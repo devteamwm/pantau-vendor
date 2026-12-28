@@ -169,14 +169,18 @@ export function SearchableOptionSelect<T extends string>({
                   onMouseEnter={() => setActiveIndex(index)}
                   onClick={() => selectOption(option.value)}
                   className={cn(
-                    'flex min-h-9 w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-left text-sm outline-none transition-colors',
+                    'flex min-h-9 w-full items-start justify-between gap-2 rounded-sm px-2 py-1.5 text-left text-sm outline-none transition-colors',
                     activeIndex === index
                       ? 'bg-accent text-accent-foreground'
                       : 'hover:bg-accent hover:text-accent-foreground',
                   )}
                 >
-                  <span className="min-w-0 flex-1 truncate">{option.label}</span>
-                  {isSelected && <Check className="size-4 shrink-0" aria-hidden="true" />}
+                  <span className="min-w-0 flex-1 whitespace-normal leading-5 [overflow-wrap:anywhere]">
+                    {option.label}
+                  </span>
+                  {isSelected && (
+                    <Check className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                  )}
                 </button>
               );
             })
