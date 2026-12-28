@@ -76,8 +76,9 @@ export function HistoryProjectDetail({
       />
 
       <SummaryCard title="Ringkasan proyek" items={summary} />
+      <ActivityTimeline key={project.id} title="Riwayat proyek" events={timeline} />
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="min-w-0">
         <div className="space-y-4">
           {packages.length === 0 ? (
             <StatePanel message="Proyek ini belum memiliki kategori." />
@@ -97,7 +98,6 @@ export function HistoryProjectDetail({
             ))
           )}
         </div>
-        <ActivityTimeline title="Riwayat proyek" events={timeline} />
       </div>
     </div>
   );
