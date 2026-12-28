@@ -196,7 +196,7 @@ export function ActivityList({
                   {key === 'all'
                     ? sorted.length
                     : sorted.filter((event) => eventStyle(event).group === key)
-                        .length}
+                      .length}
                 </span>
               </button>
             ))}
@@ -259,83 +259,85 @@ export function ActivityList({
           </div>
         ) : (
           <div className="space-y-5">
-            {[...groups].map(([date, entries]) => (
-              <div key={date}>
-                <div className="sticky top-0 z-10 mb-3 flex items-center gap-3 bg-card py-2">
-                  <h3
-                    className={cn(
-                      'shrink-0 font-semibold text-muted-foreground',
-                      vendorVariant ? 'text-[13px]' : 'text-xs',
-                    )}
-                  >
-                    {date}
-                  </h3>
-                  <span
-                    className="h-px flex-1 bg-border/60"
-                    aria-hidden="true"
-                  />
-                </div>
-                <ol className="space-y-0">
-                  {entries.map((event, index) => {
-                    const style = eventStyle(event);
-                    const Icon = style.icon;
-                    const latest = event === sorted[0];
-                    return (
-                      <li
-                        key={event.id}
-                        className="relative flex gap-3 pb-4 last:pb-0"
-                      >
-                        {index < entries.length - 1 && (
-                          <span
-                            className="absolute bottom-0 left-4 top-8 w-px bg-border/70"
-                            aria-hidden="true"
-                          />
-                        )}
-                        <span
-                          className={cn(
-                            'relative flex size-8 shrink-0 items-center justify-center rounded-full',
-                            style.color,
-                          )}
+            {[...groups].map(([date, entries], index) => {
+              return (
+                <div key={date}>
+                  <div className={index === 0 ? "top-0" : "sticky border-t -top-4 z-10 mb-3 flex items-center gap-3 bg-card py-2"}>
+                    <h3
+                      className={cn(
+                        'shrink-0 font-semibold text-muted-foreground',
+                        vendorVariant ? 'text-[13px]' : 'text-xs',
+                      )}
+                    >
+                      {date}
+                    </h3>
+                    <span
+                      className="h-px flex-1 bg-border/60"
+                      aria-hidden="true"
+                    />
+                  </div>
+                  <ol className="space-y-0">
+                    {entries.map((event, index) => {
+                      const style = eventStyle(event);
+                      const Icon = style.icon;
+                      const latest = event === sorted[0];
+                      return (
+                        <li
+                          key={event.id}
+                          className="relative flex gap-3 pb-4 last:pb-0"
                         >
-                          <Icon className="size-4" aria-hidden="true" />
-                        </span>
-                        <div className="min-w-0 flex-1 pb-1 pt-1">
-                          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                            <p
-                              className={cn(
-                                'min-w-0 break-words font-medium leading-5',
-                                vendorVariant ? 'text-[15px]' : 'text-sm',
-                              )}
-                            >
-                              {event.title}
-                            </p>
-                            {latest && (
-                              <span className="rounded-full bg-primary/5 px-2 py-0.5 text-[10px] font-medium text-primary">
-                                Terbaru
-                              </span>
-                            )}
-                          </div>
-                          <p
-                            className={cn(
-                              'mt-1.5 flex items-start gap-1.5 leading-5 text-muted-foreground',
-                              vendorVariant ? 'text-[13px]' : 'text-xs',
-                            )}
-                          >
-                            <UserRound
-                              className="mt-0.5 size-3.5 shrink-0"
+                          {index < entries.length - 1 && (
+                            <span
+                              className="absolute bottom-0 left-4 top-8 w-px bg-border/70"
                               aria-hidden="true"
                             />
-                            <span className="min-w-0 break-words">
-                              Oleh {event.actor}
-                            </span>
-                          </p>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ol>
-              </div>
-            ))}
+                          )}
+                          <span
+                            className={cn(
+                              'relative flex size-8 shrink-0 items-center justify-center rounded-full',
+                              style.color,
+                            )}
+                          >
+                            <Icon className="size-4" aria-hidden="true" />
+                          </span>
+                          <div className="min-w-0 flex-1 pb-1 pt-1">
+                            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                              <p
+                                className={cn(
+                                  'min-w-0 break-words font-medium leading-5',
+                                  vendorVariant ? 'text-[15px]' : 'text-sm',
+                                )}
+                              >
+                                {event.title}
+                              </p>
+                              {latest && (
+                                <span className="rounded-full bg-primary/5 px-2 py-0.5 text-[10px] font-medium text-primary">
+                                  Terbaru
+                                </span>
+                              )}
+                            </div>
+                            <p
+                              className={cn(
+                                'mt-1.5 flex items-start gap-1.5 leading-5 text-muted-foreground',
+                                vendorVariant ? 'text-[13px]' : 'text-xs',
+                              )}
+                            >
+                              <UserRound
+                                className="mt-0.5 size-3.5 shrink-0"
+                                aria-hidden="true"
+                              />
+                              <span className="min-w-0 break-words">
+                                Oleh {event.actor}
+                              </span>
+                            </p>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </div>
+              )
+            })}
           </div>
         )}
       </div>
