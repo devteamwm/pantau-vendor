@@ -14,7 +14,7 @@ import { formatRupiahFull, sanitizeExternalUrl } from '@/lib/formatters';
 import { cn } from '@/lib/utils';
 import type { UserRole } from '@/types/procurement';
 import type { QuoteRow, QuoteRowHandlers } from '@/types/project';
-import { QuoteRowActions } from './QuoteRowActions';
+import { hasQuoteRowAction, QuoteRowActions } from './QuoteRowActions';
 import { QuoteStageBadge } from './QuoteStageBadge';
 import { VendorCell } from './VendorCell';
 
@@ -28,6 +28,8 @@ interface PackageQuotesTableProps {
 }
 
 export function PackageQuotesTable({ rows, role, readOnly, handlers }: PackageQuotesTableProps) {
+  const showActions = !readOnly && rows.some((row) => hasQuoteRowAction(row, role));
+
   return (
     <Table>
       <TableHeader className="bg-muted">
@@ -37,7 +39,7 @@ export function PackageQuotesTable({ rows, role, readOnly, handlers }: PackageQu
               {column}
             </TableHead>
           ))}
-          {!readOnly && <TableHead className={TABLE_HEAD_CLASS}>Aksi</TableHead>}
+          {showActions && <TableHead className={TABLE_HEAD_CLASS}>Aksi</TableHead>}
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -72,7 +74,7 @@ export function PackageQuotesTable({ rows, role, readOnly, handlers }: PackageQu
               <TableCell className="px-4">
                 <QuoteStageBadge row={row} />
               </TableCell>
-              {!readOnly && (
+              {showActions && (
                 <TableCell className="px-4">
                   <QuoteRowActions row={row} role={role} handlers={handlers} />
                 </TableCell>

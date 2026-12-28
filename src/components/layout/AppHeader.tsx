@@ -19,7 +19,7 @@ interface AppHeaderProps {
 
 export function AppHeader({ crumbs, onMenuClick, actions }: AppHeaderProps) {
   return (
-    <header className="sticky top-0 z-10 flex h-[75px] shrink-0 items-center justify-between gap-3 border-b bg-card px-4 sm:px-8">
+    <header className="sticky top-0 z-10 flex h-[85px] shrink-0 items-center justify-between gap-3 border-b bg-card px-4 sm:px-8">
       <div className="flex min-w-0 items-center gap-3">
         <Button
           type="button"

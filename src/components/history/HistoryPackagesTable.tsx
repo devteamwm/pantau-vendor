@@ -33,7 +33,8 @@ export function HistoryPackagesTable({
   onView,
   onRestore,
 }: HistoryPackagesTableProps) {
-  const columnCount = COLUMNS.length + Number(canRestore);
+  const showActions = canRestore && items.some((item) => !item.projectArchived);
+  const columnCount = COLUMNS.length + Number(showActions);
 
   return (
     <Table>
@@ -44,7 +45,7 @@ export function HistoryPackagesTable({
               {column}
             </TableHead>
           ))}
-          {canRestore && <TableHead className={cn(TABLE_HEAD_CLASS, 'w-44')}>Aksi</TableHead>}
+          {showActions && <TableHead className={cn(TABLE_HEAD_CLASS, 'w-44')}>Aksi</TableHead>}
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -82,7 +83,7 @@ export function HistoryPackagesTable({
               <TableCell className="px-4 text-xs">
                 {formatActor(item.archivedBy, userNamesByEmail)}
               </TableCell>
-              {canRestore && (
+              {showActions && (
                 <TableCell className="px-4" onClick={(event) => event.stopPropagation()}>
                   <HistoryRowActions
                     onRestore={!item.projectArchived ? () => onRestore(item) : undefined}
