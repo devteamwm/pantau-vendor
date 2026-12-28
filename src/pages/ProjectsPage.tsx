@@ -158,6 +158,7 @@ export function ProjectsPage({
             value={filters.categoryId}
             options={categoryOptions}
             onChange={(value) => setFilter('categoryId', value)}
+            searchable
           />
           <FilterSelect
             label="Vendor"
@@ -165,6 +166,7 @@ export function ProjectsPage({
             value={filters.vendorId}
             options={vendorOptions}
             onChange={(value) => setFilter('vendorId', value)}
+            searchable
           />
         </div>
 

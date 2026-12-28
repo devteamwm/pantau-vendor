@@ -11,6 +11,10 @@ import {
 import { Input } from '@/components/ui/input';
 import { ALL_FILTER_VALUE, type FilterOption } from '@/config/filters';
 import { cn } from '@/lib/utils';
+import {
+  SEARCHABLE_OPTION_THRESHOLD,
+  SearchableOptionSelect,
+} from './SearchableOptionSelect';
 import { SELECT_TRIGGER_HEIGHT_CLASS } from './fieldStyles';
 
 interface FilterSelectProps<T extends string> {
@@ -122,7 +126,9 @@ export function FilterSelect<T extends string>({
           {displayValue}
         </SelectValue>
       </SelectTrigger>
-      <SelectContent>
+      <SelectContent
+        className={matchTriggerWidth ? 'w-[var(--radix-select-trigger-width)]' : undefined}
+      >
         {options.map((option) => (
           <SelectItem key={option.value} value={option.value}>
             {option.label}

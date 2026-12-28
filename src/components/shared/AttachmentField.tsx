@@ -1,4 +1,3 @@
-import { useRef } from 'react';
 import { ExternalLink, Link2, RefreshCw, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,6 +7,9 @@ import { describeAttachmentUrl, formatFileSize } from '@/lib/attachments';
 import { sanitizeExternalUrl } from '@/lib/formatters';
 import type { AttachmentMode, AttachmentValue } from '@/types/attachment';
 
+const TOGGLE_TRIGGER_CLASS =
+  'gap-1.5 text-xs text-muted-foreground data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm';
+
 interface AttachmentFieldProps {
   id: string;
   value: AttachmentValue;
@@ -16,7 +18,6 @@ interface AttachmentFieldProps {
   locked?: boolean;
   linkPlaceholder: string;
   linkHint: string;
-  variant?: 'tabs' | 'stacked';
 }
 
 export function AttachmentField({
@@ -27,10 +28,7 @@ export function AttachmentField({
   locked = false,
   linkPlaceholder,
   linkHint,
-  variant = 'tabs',
 }: AttachmentFieldProps) {
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
   if (!value.replace && existingUrl) {
     const { title, subtitle } = describeAttachmentUrl(existingUrl);
     const safeUrl = sanitizeExternalUrl(existingUrl);
@@ -74,51 +72,18 @@ export function AttachmentField({
     );
   }
 
-  if (variant === 'stacked') {
-    return (
-      <div className="grid gap-2">
-        <Input
-          id={`${id}-link`}
-          value={value.link}
-          onChange={(event) => {
-            onChange({ ...value, mode: 'link', link: event.target.value, file: null });
-            if (fileInputRef.current) fileInputRef.current.value = '';
-          }}
-          placeholder={linkPlaceholder}
-          className="h-11"
-        />
-        <Input
-          ref={fileInputRef}
-          id={`${id}-file`}
-          type="file"
-          accept={ATTACHMENT_ACCEPT}
-          className="h-10 py-1.5"
-          onChange={(event) => {
-            const file = event.target.files?.[0] ?? null;
-            onChange({
-              ...value,
-              mode: file ? 'upload' : 'link',
-              link: file ? '' : value.link,
-              file,
-            });
-          }}
-        />
-      </div>
-    );
-  }
-
   return (
     <div className="grid gap-2">
       <Tabs
         value={value.mode}
         onValueChange={(mode) => onChange({ ...value, mode: mode as AttachmentMode })}
       >
-        <TabsList className="grid h-11 w-full grid-cols-2">
-          <TabsTrigger value="link" className="gap-1.5 text-xs">
+        <TabsList className="grid h-11 w-full grid-cols-2 bg-muted p-1">
+          <TabsTrigger value="link" className={TOGGLE_TRIGGER_CLASS}>
             <Link2 className="size-3.5" />
             Pakai tautan
           </TabsTrigger>
-          <TabsTrigger value="upload" className="gap-1.5 text-xs">
+          <TabsTrigger value="upload" className={TOGGLE_TRIGGER_CLASS}>
             <Upload className="size-3.5" />
             Upload file
           </TabsTrigger>

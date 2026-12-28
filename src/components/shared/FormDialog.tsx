@@ -41,7 +41,7 @@ export function FormDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className={cn('max-h-[90vh] gap-5 overflow-y-auto sm:max-w-xl', contentClassName)}
+        className={cn('max-h-[90vh] gap-5 overflow-y-auto sm:max-w-2xl', contentClassName)}
       >
         <DialogHeader className="px-10 text-center sm:text-center">
           <DialogTitle className="text-xl font-bold">{title}</DialogTitle>

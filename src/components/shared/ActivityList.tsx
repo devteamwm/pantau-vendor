@@ -11,7 +11,6 @@ import {
   UserRound,
 } from 'lucide-react';
 import { SearchInput } from '@/components/shared/SearchInput';
-import { Button } from '@/components/ui/button';
 import { formatShortDateId } from '@/lib/formatters';
 import { cn } from '@/lib/utils';
 import type { TimelineEvent } from '@/types/history';
@@ -201,24 +200,19 @@ export function ActivityList({
               </button>
             ))}
           </div>
-          <div
-            className={cn(
-              'flex flex-wrap items-center justify-between gap-1 text-muted-foreground',
-              vendorVariant ? 'text-[13px]' : 'text-xs',
-            )}
-          >
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-1 text-xs text-muted-foreground">
             <span role="status">
               {matching.length} aktivitas
-              {vendorVariant ? ', Terbaru dahulu' : ' · Terbaru dahulu'}
+              {' · Terbaru dahulu'}
             </span>
             {(query || filter !== 'all') && (
-              <Button
-                variant="ghost"
-                className="h-9 px-2 text-xs"
+              <button
+                type="button"
+                className="rounded-sm bg-transparent p-0 text-muted-foreground transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
                 onClick={reset}
               >
                 Reset filter
-              </Button>
+              </button>
             )}
           </div>
         </div>
@@ -253,9 +247,6 @@ export function ActivityList({
             <p className="mt-2 text-xs leading-5 text-muted-foreground">
               Coba kata kunci lain atau tampilkan semua jenis aktivitas.
             </p>
-            <Button variant="outline" className="mt-4 h-10" onClick={reset}>
-              Reset pencarian & filter
-            </Button>
           </div>
         ) : (
           <div className="space-y-5">

@@ -57,6 +57,7 @@ export function HistoryPackagesTab({
           value={filters.projectId}
           options={projectOptions}
           onChange={(value) => setFilter('projectId', value)}
+          searchable
         />
         <DatePickerField value={filters.date} onChange={(value) => setFilter('date', value)} />
       </div>

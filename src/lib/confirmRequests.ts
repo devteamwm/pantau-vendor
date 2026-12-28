@@ -5,7 +5,7 @@ type Run = () => Promise<void>;
 export const confirmRequests = {
   archiveProject: (project: string, onConfirm: Run): ConfirmRequest => ({
     title: 'Arsipkan Proyek',
-    description: `Proyek "${project}" beserta penawarannya akan dipindahkan ke Arsip. Data tidak dihapus. Anda yakin akan melanjutkannya?`,
+    description: `Proyek "${project}" beserta penawarannya akan dipindahkan ke Arsip. Data tidak dihapus.`,
     confirmLabel: 'Arsipkan Proyek',
     tone: 'warning',
     onConfirm,
