@@ -19,7 +19,7 @@ interface AppHeaderProps {
 
 export function AppHeader({ crumbs, onMenuClick, actions }: AppHeaderProps) {
   return (
-    <header className="sticky top-0 z-10 flex h-[85px] shrink-0 items-center justify-between gap-3 border-b bg-card px-4 sm:px-8">
+    <header className="sticky top-0 z-10 flex h-[calc(5.25rem+1px)] shrink-0 items-center justify-between gap-3 border-b bg-card px-4 sm:px-8">
       <div className="flex min-w-0 items-center gap-3">
         <Button
           type="button"
@@ -32,7 +32,7 @@ export function AppHeader({ crumbs, onMenuClick, actions }: AppHeaderProps) {
           <Menu className="size-5" />
         </Button>
         <Breadcrumb>
-          <BreadcrumbList className="flex-nowrap text-base font-semibold text-primary sm:gap-3">
+          <BreadcrumbList className="flex-nowrap text-sm font-semibold text-primary sm:gap-3">
             {crumbs.map((crumb, index) => {
               const isLast = index === crumbs.length - 1;
               return (

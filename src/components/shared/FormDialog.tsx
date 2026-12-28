@@ -43,17 +43,17 @@ export function FormDialog({
       <DialogContent
         className={cn('max-h-[90vh] gap-5 overflow-y-auto sm:max-w-2xl', contentClassName)}
       >
-        <DialogHeader className="px-10 text-center sm:text-center">
+        <DialogHeader className="min-w-0 px-10 text-center sm:text-center">
           <DialogTitle className="text-xl font-bold">{title}</DialogTitle>
-          <DialogDescription className="text-sm text-muted-foreground">
+          <DialogDescription className="min-w-0 break-words text-sm text-muted-foreground">
             {description}
           </DialogDescription>
         </DialogHeader>
         <Separator />
-        <form onSubmit={handleSubmit} className="grid gap-5">
-          <div className="grid gap-2">{children}</div>
+        <form onSubmit={handleSubmit} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5">
+          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2">{children}</div>
           <Separator />
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid min-w-0 grid-cols-[repeat(2,minmax(0,1fr))] gap-4">
             <Button
               type="button"
               variant="secondary"

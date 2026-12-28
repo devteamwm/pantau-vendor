@@ -22,7 +22,7 @@ export function FormField({
   children,
 }: FormFieldProps) {
   return (
-    <div className={cn('grid content-start gap-1.5', className)}>
+    <div className={cn('grid min-w-0 content-start gap-1.5', className)}>
       <div className="grid gap-0.5">
         <Label htmlFor={id}>
           {label}
