@@ -35,7 +35,7 @@ export function AttachmentField({
 
     return (
       <div className="grid gap-2">
-        <div className="flex items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5">
+        <div className="flex min-w-0 items-center justify-between gap-3 overflow-hidden rounded-lg border px-3.5 py-2.5">
           <div className="min-w-0">
             <p className="truncate text-sm font-medium">{title}</p>
             <p className="truncate text-xs text-muted-foreground">{subtitle}</p>
@@ -111,7 +111,7 @@ export function AttachmentField({
               <Upload className="size-4" />
             </span>
             {value.file ? (
-              <span className="font-medium">
+              <span className="max-w-full truncate font-medium">
                 {value.file.name} · {formatFileSize(value.file.size)}
               </span>
             ) : (
