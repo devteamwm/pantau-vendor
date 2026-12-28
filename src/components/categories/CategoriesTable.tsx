@@ -1,4 +1,4 @@
-import { Eye, Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
 import { ClickableTableRow } from '@/components/shared/ClickableTableRow';
 import { RowActionButton } from '@/components/shared/RowActionButton';
 import { TABLE_HEAD_CLASS } from '@/components/shared/tableStyles';
@@ -30,7 +30,8 @@ export function CategoriesTable({
   onEdit,
   onDelete,
 }: CategoriesTableProps) {
-  const columnCount = 2 + Number(canManage);
+  const showActions = canManage && categories.length > 0;
+  const columnCount = 2 + Number(showActions);
 
   return (
     <Table>
@@ -38,7 +39,7 @@ export function CategoriesTable({
         <TableRow>
           <TableHead className={TABLE_HEAD_CLASS}>Nama kategori</TableHead>
           <TableHead className={TABLE_HEAD_CLASS}>Vendor terdaftar</TableHead>
-          {canManage && <TableHead className={cn(TABLE_HEAD_CLASS, 'w-56')}>Aksi</TableHead>}
+          {showActions && <TableHead className={cn(TABLE_HEAD_CLASS, 'w-56')}>Aksi</TableHead>}
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -62,10 +63,9 @@ export function CategoriesTable({
               <TableCell className="px-4 text-xs tabular-nums">
                 {category.vendorCount} vendor
               </TableCell>
-              {canManage && (
+              {showActions && (
                 <TableCell className="px-4">
                   <div className="flex items-center gap-1.5">
-                    <RowActionButton icon={Eye} label="Lihat" onClick={() => onView(category)} />
                     <RowActionButton icon={Pencil} label="Edit" onClick={() => onEdit(category)} />
                     {category.vendorCount === 0 && (
                       <RowActionButton

@@ -38,7 +38,11 @@ export function VendorsTable({
   onDelete,
 }: VendorsTableProps) {
   const columns = showCategory ? COLUMNS : COLUMNS.filter((column) => column !== CATEGORY_COLUMN);
-  const columnCount = columns.length + Number(canManage);
+  const showActions =
+    canManage &&
+    ((Boolean(onEdit) && items.length > 0) ||
+      (Boolean(onDelete) && items.some((item) => !item.hasQuotes)));
+  const columnCount = columns.length + Number(showActions);
 
   return (
     <Table>
@@ -49,7 +53,7 @@ export function VendorsTable({
               {column}
             </TableHead>
           ))}
-          {canManage && <TableHead className={cn(TABLE_HEAD_CLASS, 'w-56')}>Aksi</TableHead>}
+          {showActions && <TableHead className={cn(TABLE_HEAD_CLASS, 'w-56')}>Aksi</TableHead>}
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -97,7 +101,7 @@ export function VendorsTable({
                 <TableCell className="px-4">
                   <VendorOfferBadges item={item} />
                 </TableCell>
-                {canManage && (
+                {showActions && (
                   <TableCell className="px-4" onClick={(event) => event.stopPropagation()}>
                     <div className="flex items-center gap-1.5">
                       {onEdit && (

@@ -17,6 +17,10 @@ interface QuoteRowActionsProps {
   handlers: QuoteRowHandlers;
 }
 
+export function hasQuoteRowAction(row: QuoteRow, role: UserRole) {
+  return !row.vendorArchived || role === 'requester';
+}
+
 export function QuoteRowActions({ row, role, handlers }: QuoteRowActionsProps) {
   const { stage, vendorArchived } = row;
   const reviewable = stage === 'pending' || stage === 'on_review';
