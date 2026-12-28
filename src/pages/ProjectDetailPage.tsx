@@ -266,6 +266,7 @@ export function ProjectDetailPage({
       />
 
       <SummaryCard title="Ringkasan proyek" items={summaryItems} />
+      <ActivityTimeline key={project.id} title="Riwayat proyek" events={timeline} />
 
       <QuoteStageCards
         counts={counts}
@@ -273,7 +274,7 @@ export function ProjectDetailPage({
         onToggle={(stage) => setStageFilter((current) => (current === stage ? null : stage))}
       />
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="min-w-0">
         <div className="space-y-4">
           {visiblePackages.length === 0 ? (
             <StatePanel
@@ -296,7 +297,6 @@ export function ProjectDetailPage({
             ))
           )}
         </div>
-        <ActivityTimeline title="Riwayat proyek" events={timeline} />
       </div>
 
       {isRequester && !readOnly && (

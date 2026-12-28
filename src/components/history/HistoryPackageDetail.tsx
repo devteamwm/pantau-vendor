@@ -82,8 +82,9 @@ export function HistoryPackageDetail({
       />
 
       <SummaryCard title="Ringkasan kategori" items={summary} />
+      <ActivityTimeline key={pkg.key} title="Riwayat kategori" events={timeline} />
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="min-w-0">
         <PackageVendorsCard
           heading={<h2 className="text-lg font-bold text-primary">Vendor di kategori ini</h2>}
           quotes={pkg.quotes}
@@ -94,7 +95,6 @@ export function HistoryPackageDetail({
           userNamesByEmail={userNamesByEmail}
           reviews={reviews}
         />
-        <ActivityTimeline title="Riwayat proyek" events={timeline} />
       </div>
     </div>
   );
