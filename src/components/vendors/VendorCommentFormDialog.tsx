@@ -66,6 +66,7 @@ export function VendorCommentFormDialog({
       open={open}
       onOpenChange={onOpenChange}
       title="Tambah Ulasan Vendor"
+      description="Berikan penilaian dan catatan pengalaman kerja dengan vendor."
       submitLabel="Simpan Ulasan"
       onSubmit={() => void handleSubmit()}
       submitting={pending}

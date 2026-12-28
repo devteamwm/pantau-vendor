@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { History, X } from 'lucide-react';
+import { History } from 'lucide-react';
 import { InfoField } from '@/components/shared/InfoField';
 import { TextLink } from '@/components/shared/TextLink';
 import { Button } from '@/components/ui/button';
@@ -97,44 +97,28 @@ export function VendorQuoteDialog({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
-        showCloseButton={false}
         className={
           view === 'history'
             ? 'flex h-[min(680px,90dvh)] flex-col gap-0 overflow-hidden rounded-xl bg-card p-0 sm:max-w-3xl'
-            : 'flex h-[min(760px,90dvh)] flex-col gap-0 overflow-hidden rounded-xl bg-card p-0 sm:max-w-3xl'
+            : 'flex max-h-[90dvh] flex-col gap-0 overflow-hidden rounded-xl bg-card p-0 sm:max-w-3xl'
         }
       >
-        <button
-          type="button"
-          aria-label="Tutup"
-          onClick={() => handleOpenChange(false)}
-          className="absolute right-6 top-6 z-20 flex size-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          <X className="size-5" aria-hidden="true" />
-        </button>
-
         {view === 'history' ? (
           <VendorHistoryView
             vendorName={vendorName}
             packageName={packageName}
             events={events}
-            onClose={returnToDetail}
           />
         ) : (
           <>
-            <DialogHeader className="shrink-0 border-b px-6 py-6 pr-16 text-left">
-              <DialogTitle className="flex items-center gap-2.5 text-[22px] text-primary">
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/5">
-                  <History className="size-4" aria-hidden="true" />
-                </span>
-                {vendorName}
-              </DialogTitle>
-              <DialogDescription className="text-[13px]">
+            <DialogHeader className="shrink-0 border-b px-16 py-6 text-center">
+              <DialogTitle className="text-xl font-bold text-primary">{vendorName}</DialogTitle>
+              <DialogDescription className="text-sm text-muted-foreground">
                 Kategori {packageName}, {projectName}
               </DialogDescription>
             </DialogHeader>
 
-            <div className="min-h-0 flex-1 overflow-y-auto p-6">
+            <div className="min-h-0 overflow-y-auto p-6">
               <div className="grid gap-8 md:grid-cols-2">
                 <DialogSection title="Info vendor">
                   <dl className="grid gap-3.5">
@@ -249,15 +233,6 @@ export function VendorQuoteDialog({
               </div>
             </div>
 
-            <div className="flex shrink-0 justify-end border-t px-6 py-3.5">
-              <Button
-                variant="outline"
-                className="h-11 bg-muted px-5"
-                onClick={() => onOpenChange(false)}
-              >
-                Tutup
-              </Button>
-            </div>
           </>
         )}
       </DialogContent>

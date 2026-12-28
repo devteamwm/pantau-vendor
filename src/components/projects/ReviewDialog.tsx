@@ -51,6 +51,7 @@ export function ReviewDialog({ open, onOpenChange, vendorName, onSubmit }: Revie
       open={open}
       onOpenChange={onOpenChange}
       title={`Review ${vendorName}`}
+      description="Pilih aspek dan catat hasil evaluasi vendor."
       submitLabel="Simpan Review"
       onSubmit={() => void handleSubmit()}
       submitting={pending}

@@ -3,7 +3,6 @@ import { ActivityList } from '@/components/shared/ActivityList';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -55,12 +54,9 @@ export function ActivityTimeline({ title, events }: ActivityTimelineProps) {
         </DialogTrigger>
       </section>
       <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden rounded-2xl bg-card p-0 sm:max-w-3xl">
-        <DialogHeader className="shrink-0 border-b px-5 py-5 pr-12 text-left sm:px-6">
-          <DialogTitle className="flex items-center gap-2 text-xl text-primary">
-            <History className="size-5" />
-            {title}
-          </DialogTitle>
-          <DialogDescription className="text-xs">
+        <DialogHeader className="shrink-0 border-b px-10 py-5 text-center sm:px-10">
+          <DialogTitle className="text-xl font-bold text-primary">{title}</DialogTitle>
+          <DialogDescription className="text-sm text-muted-foreground">
             {events.length} aktivitas tercatat. Telusuri perubahan tanpa
             meninggalkan proyek.
           </DialogDescription>
@@ -68,13 +64,6 @@ export function ActivityTimeline({ title, events }: ActivityTimelineProps) {
         <ActivityList
           events={events}
           emptyDescription="Aktivitas proyek akan muncul di sini."
-          footerAction={
-            <DialogClose asChild>
-              <Button variant="outline" className="h-10 px-5">
-                Tutup
-              </Button>
-            </DialogClose>
-          }
         />
       </DialogContent>
     </Dialog>

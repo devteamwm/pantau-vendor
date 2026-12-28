@@ -113,10 +113,10 @@ export function QuoteFormDialog({
       title={quote ? 'Edit Penawaran Vendor' : 'Tambah Penawaran Vendor'}
       description={
         <span>
-          Proyek: <strong className="font-semibold text-foreground">{project.name}</strong>
+          Atur detail penawaran untuk proyek{' '}
+          <strong className="font-semibold text-foreground">{project.name}</strong>.
         </span>
       }
-      headerClassName="text-left sm:text-left"
       onSubmit={() => void handleSubmit()}
       submitting={pending}
       contentClassName="sm:max-w-[40rem]"
