@@ -8,6 +8,12 @@ import type {
   QuoteStatus,
   Vendor,
 } from '../types/procurement';
+import type {
+  MarkRevisedInput,
+  ResetPackageInput,
+  ReviewSnapshot,
+  SubmitReviewInput,
+} from '../types/review';
 
 
 export class ApiError extends Error {
@@ -212,4 +218,15 @@ export const procurementApi = {
       archivedAt: string | null;
       archivedBy: string | null;
     }>('unarchiveProject', { projectId }),
+
+  getReviewSnapshot: () => callGas<ReviewSnapshot>('getReviewSnapshot'),
+
+  submitQuoteReview: (input: SubmitReviewInput) =>
+    callGas<ReviewSnapshot>('submitQuoteReview', { ...input }),
+
+  markQuoteRevised: (input: MarkRevisedInput) =>
+    callGas<ReviewSnapshot>('markQuoteRevised', { ...input }),
+
+  resetReviewPackage: (input: ResetPackageInput) =>
+    callGas<ReviewSnapshot>('resetReviewPackage', { ...input }),
 };

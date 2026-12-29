@@ -6,6 +6,7 @@ The app now stores procurement records in Supabase. Google sign-in remains on Fi
 
 1. Create a Supabase project and open **SQL Editor**.
 2. Run [`schema.sql`](./schema.sql).
+   For an existing deployment, run the updated script again to add the shared review tables and RPC functions.
 3. In **Project Settings -> API**, copy the project URL and the `service_role` key.
 4. Configure these server environment variables locally or in the hosting provider:
 
