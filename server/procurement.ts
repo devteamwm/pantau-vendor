@@ -348,6 +348,76 @@ async function historyData() {
   };
 }
 
+async function loadReviewSnapshot() {
+  const [states, reviews, activity] = await Promise.all([
+    selectRows('quote_review_states'),
+    selectRows('quote_reviews'),
+    selectRows('review_activity'),
+  ]);
+  const quoteIds = new Set([
+    ...states.map((row) => clean(row.quoteId)),
+    ...reviews.map((row) => clean(row.quoteId)),
+  ]);
+  const quotes: Record<string, {
+    onReview: boolean;
+    revised: boolean;
+    reviews: Array<{ id: string; aspect: string; note: string; createdAt: string; createdBy: string }>;
+  }> = {};
+
+  for (const quoteId of quoteIds) {
+    if (quoteId) quotes[quoteId] = { onReview: false, revised: false, reviews: [] };
+  }
+  for (const state of states) {
+    const quoteId = clean(state.quoteId);
+    if (!quoteId) continue;
+    quotes[quoteId] = {
+      ...(quotes[quoteId] ?? { reviews: [] }),
+      onReview: state.onReview === true,
+      revised: state.revised === true,
+    };
+  }
+  for (const review of reviews) {
+    const quoteId = clean(review.quoteId);
+    if (!quoteId) continue;
+    const state = quotes[quoteId] ?? { onReview: false, revised: false, reviews: [] };
+    state.reviews.push({
+      id: clean(review.id),
+      aspect: clean(review.aspect),
+      note: clean(review.note),
+      createdAt: clean(review.createdAt),
+      createdBy: clean(review.createdBy),
+    });
+    quotes[quoteId] = state;
+  }
+
+  Object.values(quotes).forEach((state) =>
+    state.reviews.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)),
+  );
+  return {
+    quotes,
+    activity: activity
+      .sort((a, b) => Date.parse(clean(b.at)) - Date.parse(clean(a.at)))
+      .map((entry) => ({
+        id: clean(entry.id),
+        title: clean(entry.title),
+        at: clean(entry.at),
+        actor: clean(entry.actor),
+        projectId: clean(entry.projectId),
+        categoryId: clean(entry.categoryId),
+        ...(entry.quoteId ? { quoteId: clean(entry.quoteId) } : {}),
+        kind: clean(entry.kind),
+      })),
+  };
+}
+
+function requiredText(value: unknown, label: string) {
+  const result = clean(value);
+  if (!result) {
+    throw new RequestError(`${label} wajib diisi.`, 'VALIDATION_ERROR', 400);
+  }
+  return result;
+}
+
 async function executeAction(
   action: string,
   payload: Row,
@@ -356,6 +426,69 @@ async function executeAction(
 ) {
   if (action === 'verifyAndBootstrap') return bootstrap({ ...user, name: user.name || actor.name });
   if (action === 'getHistoryData') return historyData();
+  if (action === 'getReviewSnapshot') return loadReviewSnapshot();
+
+  if (action === 'submitQuoteReview') {
+    requireRole(user.role, 'approver');
+    const quoteId = requiredText(payload.quoteId, 'Penawaran');
+    const aspect = requiredText(payload.aspect, 'Aspek review');
+    const note = requiredText(payload.note, 'Deskripsi review');
+    const title = requiredText(payload.title, 'Judul aktivitas');
+    const quote = (await selectRows('quotes', { id: `eq.${quoteId}`, limit: '1' }))[0];
+    if (!quote || quote.archivedAt || quote.vendorArchivedAt) {
+      throw new RequestError('Penawaran tidak ditemukan atau berada di arsip.', 'NOT_FOUND', 404);
+    }
+    await supabaseRequest('rpc/submit_quote_review', 'POST', {
+      p_quote_id: quoteId,
+      p_review_id: id('rev'),
+      p_aspect: aspect,
+      p_note: note,
+      p_created_by: user.name || actor.name,
+      p_activity_id: id('act'),
+      p_title: title,
+      p_actor: user.name || actor.name,
+    });
+    return loadReviewSnapshot();
+  }
+
+  if (action === 'markQuoteRevised') {
+    requireRole(user.role, 'requester');
+    const quoteId = requiredText(payload.quoteId, 'Penawaran');
+    const title = requiredText(payload.title, 'Judul aktivitas');
+    const quote = (await selectRows('quotes', { id: `eq.${quoteId}`, limit: '1' }))[0];
+    if (!quote || quote.archivedAt || quote.vendorArchivedAt) {
+      throw new RequestError('Penawaran tidak ditemukan atau berada di arsip.', 'NOT_FOUND', 404);
+    }
+    await supabaseRequest('rpc/mark_quote_revised', 'POST', {
+      p_quote_id: quoteId,
+      p_activity_id: id('act'),
+      p_title: title,
+      p_actor: user.name || actor.name,
+    });
+    return loadReviewSnapshot();
+  }
+
+  if (action === 'resetReviewPackage') {
+    requireRole(user.role, 'approver');
+    const quoteIds = Array.isArray(payload.quoteIds)
+      ? [...new Set(payload.quoteIds.map(clean).filter(Boolean))]
+      : [];
+    if (!quoteIds.length) {
+      throw new RequestError('Paket penawaran tidak memiliki data.', 'VALIDATION_ERROR', 400);
+    }
+    const projectId = requiredText(payload.projectId, 'Proyek');
+    const categoryId = requiredText(payload.categoryId, 'Kategori');
+    const title = requiredText(payload.title, 'Judul aktivitas');
+    await supabaseRequest('rpc/reset_review_package', 'POST', {
+      p_quote_ids: quoteIds,
+      p_project_id: projectId,
+      p_category_id: categoryId,
+      p_activity_id: id('act'),
+      p_title: title,
+      p_actor: user.name || actor.name,
+    });
+    return loadReviewSnapshot();
+  }
 
   if (action === 'addCategory') {
     requireRole(user.role, 'requester');
@@ -584,7 +717,8 @@ const ALLOWED_ACTIONS = new Set([
   'verifyAndBootstrap', 'getHistoryData', 'addCategory', 'updateCategory', 'deleteCategory', 'addProject', 'updateProject',
   'addVendor', 'updateVendor', 'deleteVendor', 'addQuote', 'updateQuote', 'deleteQuote', 'approveQuote',
   'cancelApproval', 'archivePackage', 'unarchivePackage', 'archiveVendorQuote', 'unarchiveVendorQuote',
-  'archiveProject', 'unarchiveProject',
+  'archiveProject', 'unarchiveProject', 'getReviewSnapshot', 'submitQuoteReview', 'markQuoteRevised',
+  'resetReviewPackage',
 ]);
 
 export async function handleProcurementRequest(request: Request): Promise<Response> {

@@ -114,7 +114,7 @@ export default function App() {
 
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
-  const reviews = useQuoteReviews();
+  const reviews = useQuoteReviews(gatePhase === 'ready');
 
   const pushToast = useCallback((text: string, tone: ToastMessage['tone'] = 'success') => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -123,6 +123,10 @@ export default function App() {
       setToasts((prev) => prev.filter((item) => item.id !== id));
     }, 4200);
   }, []);
+
+  useEffect(() => {
+    if (reviews.error) pushToast(reviews.error, 'error');
+  }, [reviews.error, pushToast]);
 
   const invalidateHistoryRequest = useCallback(() => {
     historyRequestVersion.current += 1;
