@@ -162,7 +162,6 @@ export function ProjectsPage({
           />
           <FilterSelect
             label="Vendor"
-            searchable
             value={filters.vendorId}
             options={vendorOptions}
             onChange={(value) => setFilter('vendorId', value)}

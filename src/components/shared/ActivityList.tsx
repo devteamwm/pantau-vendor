@@ -152,53 +152,50 @@ export function ActivityList({
   return (
     <>
       {events.length > 0 && (
-        <div
-          className={cn(
-            'shrink-0 space-y-3 px-5 sm:px-6',
-            vendorVariant ? 'py-5' : 'border-b py-4',
-          )}
-        >
-          <SearchInput
-            value={query}
-            onChange={(value) => {
-              setQuery(value);
-              scrollToTop();
-            }}
-            placeholder="Cari aktivitas atau nama..."
-          />
-          <div
-            className="flex flex-wrap gap-1.5"
-            role="group"
-            aria-label="Filter jenis aktivitas"
-          >
-            {filters.map(({ key, label }) => (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={filter === key}
-                onClick={() => {
-                  setFilter(key);
+        <div className="shrink-0 border-b px-5 py-4 sm:px-6">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+            <div className="min-w-0 flex-1">
+              <SearchInput
+                value={query}
+                onChange={(value) => {
+                  setQuery(value);
                   scrollToTop();
                 }}
-                className={cn(
-                  'rounded-full px-3 py-2 font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring',
-                  vendorVariant
-                    ? 'min-h-11 px-4 text-sm'
-                    : 'min-h-10 text-xs',
-                  filter === key
-                    ? 'bg-primary/10 text-primary ring-1 ring-inset ring-primary/20'
-                    : 'text-muted-foreground hover:bg-muted hover:text-primary',
-                )}
-              >
-                {label}{' '}
-                <span className="ml-1 tabular-nums opacity-75">
-                  {key === 'all'
-                    ? sorted.length
-                    : sorted.filter((event) => eventStyle(event).group === key)
-                      .length}
-                </span>
-              </button>
-            ))}
+                placeholder="Cari aktivitas atau nama..."
+              />
+            </div>
+            <div
+              className="flex h-11 w-fit max-w-full shrink-0 flex-wrap items-center gap-1 rounded-lg border bg-card p-1"
+              role="group"
+              aria-label="Filter jenis aktivitas"
+            >
+              {filters.map(({ key, label }) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={filter === key}
+                  onClick={() => {
+                    setFilter(key);
+                    scrollToTop();
+                  }}
+                  className={cn(
+                    'h-8 min-h-8 whitespace-nowrap rounded-md px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring',
+                    filter === key
+                      ? 'bg-primary text-primary-foreground shadow-none'
+                      : 'text-muted-foreground hover:bg-muted hover:text-primary',
+                  )}
+                >
+                  {label}
+                  {' ('}
+                  <span className="tabular-nums">
+                    {key === 'all'
+                      ? sorted.length
+                      : sorted.filter((event) => eventStyle(event).group === key).length}
+                  </span>
+                  {')'}
+                </button>
+              ))}
+            </div>
           </div>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-1 text-xs text-muted-foreground">
             <span role="status">

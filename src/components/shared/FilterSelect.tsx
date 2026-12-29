@@ -132,6 +132,17 @@ export function FilterSelect<T extends string>({
     );
   }
 
+  if (searchable && options.length >= SEARCHABLE_OPTION_THRESHOLD) {
+    return (
+      <SearchableOptionSelect
+        value={value}
+        onChange={onChange}
+        options={options}
+        placeholder={label}
+      />
+    );
+  }
+
   return (
     <Select value={value} onValueChange={(next) => onChange(next as T)}>
       <SelectTrigger aria-label={label} className={cn(SELECT_TRIGGER_HEIGHT_CLASS, 'w-full')}>
