@@ -9,3 +9,4 @@ coverage/
 docs/summary/
 docs/old-data/
 supabase/.temp/
+.github/skills/claude-bughunter/
