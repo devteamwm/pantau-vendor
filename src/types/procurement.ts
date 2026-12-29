@@ -24,6 +24,8 @@ export interface Project {
   createdBy: string;
   archivedAt: string | null;
   archivedBy: string | null;
+  finishedAt: string | null;
+  finishedBy: string | null;
 }
 
 export interface Vendor {
@@ -64,6 +66,12 @@ export interface VendorHistorySummary {
   archivedUnchosenCount: number;
 }
 
+export interface ApprovalReference {
+  projectId: string;
+  categoryId: string;
+  vendorId: string;
+}
+
 export interface BootstrapData {
   userProfile: UserProfile;
   userNamesByEmail: Record<string, string>;
@@ -74,6 +82,7 @@ export interface BootstrapData {
   archivedProjectCount?: number;
   archivedPackageProjectIds?: string[];
   vendorHistorySummaries?: VendorHistorySummary[];
+  hiddenApprovals?: ApprovalReference[];
 }
 
 export interface HistoryData {

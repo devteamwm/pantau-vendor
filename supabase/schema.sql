@@ -19,7 +19,9 @@ create table if not exists public.projects (
   "createdAt" timestamptz not null default now(),
   "createdBy" text not null default '',
   "archivedAt" timestamptz,
-  "archivedBy" text
+  "archivedBy" text,
+  "finishedAt" timestamptz,
+  "finishedBy" text
 );
 
 create table if not exists public.vendors (
@@ -190,7 +192,6 @@ as $$
 declare
   target_project_id text;
   target_category_id text;
-  has_active_review boolean;
 begin
   select q."projectId", q."categoryId"
     into target_project_id, target_category_id
@@ -206,14 +207,11 @@ begin
   update public.quote_review_states
      set revised = true, "updatedAt" = now()
    where "quoteId" = p_quote_id and "onReview" = true;
-  has_active_review := found;
 
-  if has_active_review then
-    insert into public.review_activity
-      (id, title, actor, "projectId", "categoryId", "quoteId", kind)
-    values
-      (p_activity_id, p_title, p_actor, target_project_id, target_category_id, p_quote_id, 'quote_revised');
-  end if;
+  insert into public.review_activity
+    (id, title, actor, "projectId", "categoryId", "quoteId", kind)
+  values
+    (p_activity_id, p_title, p_actor, target_project_id, target_category_id, p_quote_id, 'quote_revised');
 end;
 $$;
 

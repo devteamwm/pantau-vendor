@@ -29,6 +29,7 @@ interface QuoteFormDialogProps {
   onOpenChange: (open: boolean) => void;
   quote?: Quote;
   project: Project;
+  defaultCategoryId?: string;
   vendors: Vendor[];
   categories: Category[];
   onCreateVendor: (values: VendorFormValues) => Promise<Vendor>;
@@ -41,6 +42,7 @@ export function QuoteFormDialog({
   onOpenChange,
   quote,
   project,
+  defaultCategoryId,
   vendors,
   categories,
   onCreateVendor,
@@ -48,6 +50,7 @@ export function QuoteFormDialog({
   onSubmit,
 }: QuoteFormDialogProps) {
   const [vendorId, setVendorId] = useState('');
+  const [categoryId, setCategoryId] = useState('');
   const [status, setStatus] = useState<QuoteStatus | ''>('');
   const [notes, setNotes] = useState('');
   const [amountInput, setAmountInput] = useState('');
@@ -63,6 +66,12 @@ export function QuoteFormDialog({
   useEffect(() => {
     if (open) {
       setVendorId(quote?.vendorId ?? '');
+      setCategoryId(
+        quote?.categoryId ??
+          vendors.find((vendor) => vendor.id === quote?.vendorId)?.categoryId ??
+          defaultCategoryId ??
+          '',
+      );
       setStatus(quote?.status ?? '');
       setNotes(quote?.notes ?? '');
       setAmountInput(
@@ -71,23 +80,31 @@ export function QuoteFormDialog({
       setAttachment(createAttachmentValue(quote?.originalQuoteUrl));
       setError(null);
     }
-  }, [open, quote]);
+  }, [open, quote, vendors, defaultCategoryId]);
 
   const vendorOptions = useMemo(
-    () => vendors.map((vendor) => ({ value: vendor.id, label: vendor.name })),
-    [vendors],
+    () =>
+      vendors
+        .filter((vendor) => vendor.categoryId === categoryId)
+        .map((vendor) => ({ value: vendor.id, label: vendor.name })),
+    [vendors, categoryId],
   );
-  const projectOptions = useMemo(
-    () => [{ value: project.id, label: project.name }],
-    [project],
+  const categoryOptions = useMemo(
+    () => categories.map((category) => ({ value: category.id, label: category.name })),
+    [categories],
   );
 
   const handleCreateVendor = async (values: VendorFormValues) => {
     const vendor = await onCreateVendor(values);
+    setCategoryId(vendor.categoryId);
     setVendorId(vendor.id);
   };
 
   const handleSubmit = async () => {
+    if (!categoryId) {
+      setError('Kategori vendor wajib dipilih.');
+      return;
+    }
     if (!vendorId) {
       setError('Vendor wajib dipilih.');
       return;
@@ -117,6 +134,7 @@ export function QuoteFormDialog({
           id: quote?.id,
           vendorId,
           projectId: project.id,
+          categoryId,
           status: quote && decided ? quote.status : (status as QuoteStatus),
           amount,
           notes: notes.trim(),
@@ -142,6 +160,22 @@ export function QuoteFormDialog({
         contentClassName="bg-card sm:max-w-3xl"
       >
         <div className="grid gap-4 sm:grid-cols-2">
+          <FormField id="quote-category" label="Kategori Vendor" required>
+            <OptionSelect
+              id="quote-category"
+              value={categoryId}
+              onChange={(value) => {
+                setCategoryId(value);
+                setVendorId('');
+              }}
+              options={categoryOptions}
+              placeholder="Pilih kategori vendor"
+              disabled={Boolean(quote)}
+              className={quote ? LOCKED_SELECT_CLASS : undefined}
+              searchable
+            />
+          </FormField>
+
           <FormField id="quote-vendor" label="Vendor" required>
             <div className="flex">
               <OptionSelect
@@ -150,7 +184,7 @@ export function QuoteFormDialog({
                 onChange={setVendorId}
                 options={vendorOptions}
                 placeholder="Pilih vendor"
-                disabled={Boolean(quote)}
+                disabled={Boolean(quote) || !categoryId}
                 className={cn('min-w-0 flex-1', quote ? LOCKED_SELECT_CLASS : 'rounded-r-none')}
                 searchable
               />
@@ -167,18 +201,6 @@ export function QuoteFormDialog({
                 </Button>
               )}
             </div>
-          </FormField>
-
-          <FormField id="quote-project" label="Proyek" required>
-            <OptionSelect
-              id="quote-project"
-              value={project.id}
-              onChange={ignoreChange}
-              options={projectOptions}
-              placeholder="Pilih proyek"
-              disabled={Boolean(quote)}
-              className={quote ? LOCKED_SELECT_CLASS : undefined}
-            />
           </FormField>
 
           <FormField id="quote-status" label="Status penawaran" required>
@@ -224,7 +246,6 @@ export function QuoteFormDialog({
               id="quote-amount"
               value={amountInput}
               onChange={setAmountInput}
-              disabled={locked}
             />
           </FormField>
 

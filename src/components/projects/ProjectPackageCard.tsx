@@ -1,4 +1,4 @@
-import { Archive } from 'lucide-react';
+import { Archive, Plus } from 'lucide-react';
 import {
   CARD_CLASS,
   CARD_PADDING_CLASS,
@@ -17,6 +17,7 @@ interface ProjectPackageCardProps {
   role: UserRole;
   readOnly: boolean;
   handlers: QuoteRowHandlers;
+  onAddQuote: () => void;
   onArchive: () => void;
 }
 
@@ -25,6 +26,7 @@ export function ProjectPackageCard({
   role,
   readOnly,
   handlers,
+  onAddQuote,
   onArchive,
 }: ProjectPackageCardProps) {
   const pagination = usePagination(pkg.rows);
@@ -42,10 +44,22 @@ export function ProjectPackageCard({
           </span>
         </h3>
         {canArchive && (
-          <Button type="button" size="sm" onClick={onArchive} className="h-7 gap-1 px-3 text-xs">
-            <Archive className="size-3" />
-            Arsipkan
-          </Button>
+          <div className="flex shrink-0 gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={onAddQuote}
+              className="h-7 gap-1 bg-card px-3 text-xs"
+            >
+              <Plus className="size-3" />
+              Penawaran
+            </Button>
+            <Button type="button" size="sm" onClick={onArchive} className="h-7 gap-1 px-3 text-xs">
+              <Archive className="size-3" />
+              Arsipkan
+            </Button>
+          </div>
         )}
       </div>
       <PaginatedTable pagination={pagination} className="border-t">

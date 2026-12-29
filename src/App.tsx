@@ -8,7 +8,6 @@ import { NotificationCenter } from './components/notifications/NotificationCente
 import { useQuoteReviews } from './hooks/useQuoteReviews';
 import { ApiError, procurementApi } from './lib/api';
 import { signInWithGoogle, signOutUser, subscribeToAuth } from './lib/firebase';
-import { getQuoteStage } from './lib/quotes';
 import { getReviewAspectLabel } from './lib/reviews';
 import { formatActor } from './lib/user';
 import { CategoriesPage } from './pages/CategoriesPage';
@@ -566,9 +565,6 @@ export default function App() {
   const handleSaveQuote = async (input: QuoteFormValues) => {
     if (input.id) {
       const existing = quotes.find((quote) => quote.id === input.id);
-      const wasOnReview =
-        existing !== undefined &&
-        getQuoteStage(existing, reviews.snapshot.quotes[existing.id]) === 'on_review';
       const res = await procurementApi.updateQuote({
         id: input.id,
         amount: input.amount,
@@ -587,7 +583,7 @@ export default function App() {
           quote.id === input.id ? { ...quote, ...res.quote } : quote,
         ),
       }));
-      if (existing && wasOnReview) {
+      if (existing) {
         await reviews.markRevised({
           ...activityContext(
             existing.projectId,
@@ -603,6 +599,7 @@ export default function App() {
       const res = await procurementApi.addQuote({
         vendorId: input.vendorId,
         projectId: input.projectId,
+        categoryId: input.categoryId,
         amount: input.amount,
         status: input.status,
         notes: input.notes,
@@ -651,6 +648,10 @@ export default function App() {
           }
           : { ...quote, status: 'rejected', approvedAt: null, approvedBy: null };
       }),
+      hiddenApprovals: current.hiddenApprovals?.filter(
+        (approval) =>
+          approval.projectId !== res.projectId || approval.categoryId !== res.categoryId,
+      ),
     }));
     pushToast('Penawaran telah disetujui (ACC).');
     refreshAfterMutation();
@@ -671,6 +672,10 @@ export default function App() {
           (quote.status === 'approved' || quote.status === 'rejected')
           ? { ...quote, status: 'submitted', approvedAt: null, approvedBy: null }
           : quote,
+      ),
+      hiddenApprovals: current.hiddenApprovals?.filter(
+        (approval) =>
+          approval.projectId !== projectId || approval.categoryId !== categoryId,
       ),
     }));
     await reviews.resetPackage({
@@ -716,6 +721,19 @@ export default function App() {
       quotes: current.quotes.filter(
         (quote) => quote.projectId !== projectId || quote.categoryId !== categoryId,
       ),
+      hiddenApprovals: [
+        ...(current.hiddenApprovals ?? []).filter(
+          (approval) =>
+            approval.projectId !== projectId || approval.categoryId !== categoryId,
+        ),
+        ...archivedQuotes
+          .filter((quote) => quote.status === 'approved' && !quote.vendorArchivedAt)
+          .map((quote) => ({
+            projectId: quote.projectId,
+            categoryId: quote.categoryId,
+            vendorId: quote.vendorId,
+          })),
+      ],
     }));
     setHistoryData((current) => {
       if (!current) return current;
@@ -751,6 +769,10 @@ export default function App() {
         ...current.quotes.filter((quote) => !restoredIds.has(quote.id)),
         ...restoredQuotes,
       ],
+      hiddenApprovals: current.hiddenApprovals?.filter(
+        (approval) =>
+          approval.projectId !== projectId || approval.categoryId !== categoryId,
+      ),
     }));
     setHistoryData((current) => {
       if (!current) return current;
@@ -867,6 +889,70 @@ export default function App() {
     refreshAfterMutation();
   };
 
+  const handleFinishProject = async (projectId: string) => {
+    const result = await procurementApi.finishProject(projectId);
+    applyBootstrapUpdate((current) => ({
+      ...current,
+      projects: current.projects.map((project) =>
+        project.id === projectId
+          ? {
+            ...project,
+            finishedAt: result.finishedAt,
+            finishedBy: result.finishedBy,
+          }
+          : project,
+      ),
+    }));
+    setHistoryData((current) => current
+      ? {
+        ...current,
+        projects: current.projects.map((project) =>
+          project.id === projectId
+            ? {
+              ...project,
+              finishedAt: result.finishedAt,
+              finishedBy: result.finishedBy,
+            }
+            : project,
+        ),
+      }
+      : current);
+    pushToast('Proyek berhasil diselesaikan.');
+    refreshAfterMutation();
+  };
+
+  const handleReopenProject = async (projectId: string) => {
+    const result = await procurementApi.reopenProject(projectId);
+    applyBootstrapUpdate((current) => ({
+      ...current,
+      projects: current.projects.map((project) =>
+        project.id === projectId
+          ? {
+            ...project,
+            finishedAt: result.finishedAt,
+            finishedBy: result.finishedBy,
+          }
+          : project,
+      ),
+    }));
+    setHistoryData((current) => current
+      ? {
+        ...current,
+        projects: current.projects.map((project) =>
+          project.id === projectId
+            ? {
+              ...project,
+              finishedAt: result.finishedAt,
+              finishedBy: result.finishedBy,
+            }
+            : project,
+        ),
+      }
+      : current);
+    pushToast('Proyek berhasil dibuka kembali.', 'info');
+    refreshAfterMutation();
+  };
+
   const projectDetailActions: ProjectDetailActions = {
     saveProject: handleSaveProject,
     saveQuote: handleSaveQuote,
@@ -878,6 +964,8 @@ export default function App() {
     archivePackage: handleArchivePackage,
     archiveProject: handleArchiveProject,
     restoreProject: handleUnarchiveProject,
+    finishProject: handleFinishProject,
+    reopenProject: handleReopenProject,
     approveQuote: handleApproveQuote,
     cancelApproval: handleCancelApproval,
     submitReview: handleSubmitReview,
@@ -1062,10 +1150,10 @@ export default function App() {
             <div
               key={toast.id}
               className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm font-medium shadow-lg ${toast.tone === 'error'
-                  ? 'border-red-200 bg-red-50 text-red-800'
-                  : toast.tone === 'info'
-                    ? 'border-[#fde7c2] bg-[#fde7c2] text-[#0a172e]'
-                    : 'border-[#033367]/20 bg-[#0a172e] text-white'
+                ? 'border-red-200 bg-red-50 text-red-800'
+                : toast.tone === 'info'
+                  ? 'border-[#fde7c2] bg-[#fde7c2] text-[#0a172e]'
+                  : 'border-[#033367]/20 bg-[#0a172e] text-white'
                 }`}
             >
               <div className="flex items-center gap-2">

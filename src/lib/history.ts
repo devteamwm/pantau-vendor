@@ -72,7 +72,11 @@ export function buildHistoryProjects(
         project,
         packages: projectPackages,
         approvedCount,
-        status: getAckStatus(approvedCount, projectPackages.length),
+        status: getAckStatus(
+          approvedCount,
+          projectPackages.length,
+          Boolean(project.finishedAt),
+        ),
       };
     })
     .sort((a, b) => byArchivedDesc(a.project.archivedAt, b.project.archivedAt));
