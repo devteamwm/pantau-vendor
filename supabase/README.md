@@ -16,6 +16,14 @@ The app now stores procurement records in Supabase. Google sign-in remains on Fi
 
    A placeholder template is in [`.env.example`](../.env.example). Keep real credentials out of source control.
 
+### Apply later database changes
+
+For an existing deployment, apply files in [`migrations/`](./migrations) in filename order. The quote-review migration adds shared review state, review history, and its RPC functions.
+
+- In Supabase SQL Editor, run the selected migration file.
+
+The migration also requests a PostgREST schema-cache reload.
+
 ## 2. Import existing Spreadsheet rows
 
 Export the `users`, `categories`, `projects`, `vendors`, and `quotes` sheets as CSV, then import each CSV into its matching Supabase table using **Table Editor -> Import data from CSV**. Preserve the exact header names, including camel-case columns such as `createdAt` and `projectId`. Import `categories` and `projects` before their dependent rows. Keep original IDs unchanged.
