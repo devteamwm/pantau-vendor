@@ -545,7 +545,7 @@ export default function App() {
   };
 
   const handleDeleteVendor = async (vendorId: string) => {
-    await procurementApi.deleteVendor(vendorId);
+    const result = await procurementApi.deleteVendor(vendorId);
     applyBootstrapUpdate((current) => ({
       ...current,
       vendors: current.vendors.filter((vendor) => vendor.id !== vendorId),
@@ -554,7 +554,12 @@ export default function App() {
         (summary) => summary.vendorId !== vendorId,
       ),
     }));
-    pushToast('Vendor berhasil dihapus.');
+    pushToast(
+      result.storageCleaned
+        ? 'Vendor berhasil dihapus.'
+        : 'Vendor berhasil dihapus, tetapi sebagian file bukti ulasan belum berhasil dibersihkan.',
+      result.storageCleaned ? 'success' : 'error',
+    );
     refreshAfterMutation();
   };
 
