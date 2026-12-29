@@ -19,6 +19,7 @@ export const ACK_STATUS_STYLES: Record<AckStatus, BadgeStyle> = {
   approved: { label: 'Sudah ACC', tone: 'approved' },
   partial: { label: 'Sebagian ACC', tone: 'ongoing' },
   pending: { label: 'Belum ACC', tone: 'archived' },
+  finished: { label: 'Selesai', tone: 'approved' },
 };
 
 export const QUOTE_STAGE_STYLES: Record<QuoteStage, BadgeStyle> = {
@@ -40,6 +41,7 @@ export const PROJECT_STATUS_OPTIONS: FilterOption<ProjectStatusFilter>[] = [
   { value: 'approved', label: 'Sudah ACC' },
   { value: 'partial', label: 'Sebagian ACC' },
   { value: 'pending', label: 'Belum ACC' },
+  { value: 'finished', label: 'Selesai' },
 ];
 
 export const INITIAL_PROJECT_FILTERS: ProjectFilters = {

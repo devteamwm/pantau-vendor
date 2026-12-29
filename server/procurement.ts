@@ -323,15 +323,24 @@ function summarizeQuotes(projects: Row[], quotes: Row[]) {
   const archiveProjectIds = new Set(archivedProjectIds);
   const summaries = new Map<string, { vendorId: string; approvedProjectIds: string[]; approvedSeen: Set<string>; archivedUnchosenCount: number }>();
   const activeQuotes: Row[] = [];
+  const hiddenApprovals: Array<{ projectId: string; categoryId: string; vendorId: string }> = [];
 
   for (const quote of quotes) {
     const projectId = String(quote.projectId || '');
     const vendorId = String(quote.vendorId || '');
+    const categoryId = String(quote.categoryId || '');
     const projectArchived = archivedProjectIds.has(projectId);
     const quoteArchived = Boolean(quote.archivedAt);
     if (projectArchived || quoteArchived) archiveProjectIds.add(projectId);
     if (quoteArchived && !projectArchived) archivedPackageProjectIds.add(projectId);
     if (!projectArchived && !quoteArchived) activeQuotes.push(quote);
+    if (
+      (projectArchived || quoteArchived) &&
+      quote.status === 'approved' &&
+      !quote.vendorArchivedAt
+    ) {
+      hiddenApprovals.push({ projectId, categoryId, vendorId });
+    }
 
     if (!summaries.has(vendorId)) {
       summaries.set(vendorId, { vendorId, approvedProjectIds: [], approvedSeen: new Set(), archivedUnchosenCount: 0 });
@@ -353,6 +362,7 @@ function summarizeQuotes(projects: Row[], quotes: Row[]) {
       approvedProjectIds,
       archivedUnchosenCount,
     })),
+    hiddenApprovals,
   };
 }
 
@@ -381,6 +391,7 @@ async function bootstrap(userProfile: { email: string; name: string; role: Role 
     archivedProjectCount: summary.archivedProjectCount,
     archivedPackageProjectIds: summary.archivedPackageProjectIds,
     vendorHistorySummaries: summary.vendorHistorySummaries,
+    hiddenApprovals: summary.hiddenApprovals,
   };
 }
 
@@ -492,6 +503,48 @@ function requiredText(value: unknown, label: string) {
     throw new RequestError(`${label} wajib diisi.`, 'VALIDATION_ERROR', 400);
   }
   return result;
+}
+
+type ApprovalScope =
+  | { projectId: string; categoryId?: string }
+  | { vendorId: string };
+
+async function findApprovedQuotes(scope: ApprovalScope) {
+  return selectRows('quotes', {
+    status: 'eq.approved',
+    vendorArchivedAt: 'is.null',
+    ...('projectId' in scope
+      ? {
+        projectId: `eq.${scope.projectId}`,
+        ...(scope.categoryId ? { categoryId: `eq.${scope.categoryId}` } : {}),
+      }
+      : { vendorId: `eq.${scope.vendorId}` }),
+  });
+}
+
+function approvalLocked(message: string): never {
+  throw new RequestError(message, 'APPROVAL_LOCKED', 409);
+}
+
+async function requireProject(projectId: string) {
+  const project = (await selectRows('projects', { id: `eq.${projectId}`, limit: '1' }))[0];
+  if (!project) throw new RequestError('Proyek tidak ditemukan.', 'PROJECT_NOT_FOUND', 404);
+  return project;
+}
+
+function requireProjectOpen(project: Row) {
+  if (project.finishedAt) {
+    throw new RequestError('Proyek telah selesai dan tidak dapat diubah.', 'PROJECT_FINISHED', 409);
+  }
+}
+
+function requireEditableQuoteStatus(status: string, currentStatus?: string) {
+  if (['waiting', 'submitted', 'negotiating'].includes(status) || status === currentStatus) return;
+  throw new RequestError(
+    'Status penawaran harus waiting, submitted, atau negotiating.',
+    'VALIDATION_ERROR',
+    400,
+  );
 }
 
 async function executeAction(
@@ -609,7 +662,11 @@ async function executeAction(
     const note = requiredText(payload.note, 'Deskripsi review');
     const title = requiredText(payload.title, 'Judul aktivitas');
     const quote = (await selectRows('quotes', { id: `eq.${quoteId}`, limit: '1' }))[0];
-    if (!quote || quote.archivedAt || quote.vendorArchivedAt) {
+    if (!quote) {
+      throw new RequestError('Penawaran tidak ditemukan.', 'NOT_FOUND', 404);
+    }
+    requireProjectOpen(await requireProject(clean(quote.projectId)));
+    if (quote.archivedAt || quote.vendorArchivedAt) {
       throw new RequestError('Penawaran tidak ditemukan atau berada di arsip.', 'NOT_FOUND', 404);
     }
     await supabaseRequest('rpc/submit_quote_review', 'POST', {
@@ -630,7 +687,11 @@ async function executeAction(
     const quoteId = requiredText(payload.quoteId, 'Penawaran');
     const title = requiredText(payload.title, 'Judul aktivitas');
     const quote = (await selectRows('quotes', { id: `eq.${quoteId}`, limit: '1' }))[0];
-    if (!quote || quote.archivedAt || quote.vendorArchivedAt) {
+    if (!quote) {
+      throw new RequestError('Penawaran tidak ditemukan.', 'NOT_FOUND', 404);
+    }
+    requireProjectOpen(await requireProject(clean(quote.projectId)));
+    if (quote.archivedAt || quote.vendorArchivedAt) {
       throw new RequestError('Penawaran tidak ditemukan atau berada di arsip.', 'NOT_FOUND', 404);
     }
     await supabaseRequest('rpc/mark_quote_revised', 'POST', {
@@ -651,6 +712,7 @@ async function executeAction(
       throw new RequestError('Paket penawaran tidak memiliki data.', 'VALIDATION_ERROR', 400);
     }
     const projectId = requiredText(payload.projectId, 'Proyek');
+    requireProjectOpen(await requireProject(projectId));
     const categoryId = requiredText(payload.categoryId, 'Kategori');
     const title = requiredText(payload.title, 'Judul aktivitas');
     await supabaseRequest('rpc/reset_review_package', 'POST', {
@@ -724,6 +786,13 @@ async function executeAction(
     const projectId = clean(payload.id);
     const name = clean(payload.name);
     if (!projectId || !name) throw new RequestError('Data proyek tidak lengkap.', 'VALIDATION_ERROR', 400);
+    const project = await requireProject(projectId);
+    if (name !== clean(project.name)) {
+      requireProjectOpen(project);
+      if ((await findApprovedQuotes({ projectId })).length) {
+        approvalLocked('Nama proyek tidak dapat diubah karena salah satu kategorinya telah disetujui.');
+      }
+    }
     const comparisonSheetUrl = await resolveAttachment(payload, 'comparisonSheetUrl', `projects/${projectId}`);
     await patchRows('projects', { id: `eq.${projectId}` }, { name, comparisonSheetUrl });
     return { project: { id: projectId, comparisonSheetUrl: await presentUrl(comparisonSheetUrl) } };
@@ -774,6 +843,32 @@ async function executeAction(
   }
   if (action === 'deleteVendor') {
     const vendorId = clean(payload.id);
+    const vendorQuotes = await selectRows('quotes', { vendorId: `eq.${vendorId}` });
+    const projects = await selectRows('projects');
+    const finishedProjectIds = new Set(
+      projects.filter((project) => project.finishedAt).map((project) => clean(project.id)),
+    );
+    if (vendorQuotes.some((quote) => finishedProjectIds.has(clean(quote.projectId)))) {
+      throw new RequestError(
+        'Vendor tidak dapat dihapus karena memiliki penawaran pada proyek yang telah selesai.',
+        'APPROVAL_LOCKED',
+        409,
+      );
+    }
+    if (vendorQuotes.some((quote) => quote.status === 'approved')) {
+      approvalLocked('Vendor tidak dapat dihapus karena memiliki penawaran yang telah disetujui.');
+    }
+    const packageLocks = await Promise.all(
+      [...new Map(
+        vendorQuotes.filter((quote) => quote.status === 'rejected').map((quote) => [
+          `${clean(quote.projectId)}:${clean(quote.categoryId)}`,
+          { projectId: clean(quote.projectId), categoryId: clean(quote.categoryId) },
+        ]),
+      ).values()].map(async (scope) => (await findApprovedQuotes(scope)).length > 0),
+    );
+    if (packageLocks.some(Boolean)) {
+      approvalLocked('Vendor tidak dapat dihapus karena memiliki penawaran yang gugur dalam kategori yang telah disetujui.');
+    }
     const comments = await selectRows('vendor_comments', { vendorId: `eq.${vendorId}` });
     const evidence = comments.flatMap((comment) => {
       const documents = Array.isArray(comment.documents) ? comment.documents as Row[] : [];
@@ -782,7 +877,7 @@ async function executeAction(
         ...documents.map((document) => clean(document.url)),
       ];
     });
-    await deleteRows('quotes', { vendorId: `eq.${vendorId}`, archivedAt: 'is.null' });
+    await deleteRows('quotes', { vendorId: `eq.${vendorId}` });
     await deleteRows('vendors', { id: `eq.${vendorId}` });
     return { id: vendorId, storageCleaned: await removeStoredAttachments(evidence) };
   }
@@ -792,14 +887,18 @@ async function executeAction(
     if (!vendorId || !projectId) throw new RequestError('Vendor dan proyek wajib dipilih.', 'VALIDATION_ERROR', 400);
     const vendor = (await selectRows('vendors', { id: `eq.${vendorId}`, limit: '1' }))[0];
     if (!vendor) throw new RequestError('Data vendor tidak ditemukan.', 'NOT_FOUND', 404);
+    requireProjectOpen(await requireProject(projectId));
+    const categoryId = clean(payload.categoryId) || clean(vendor.categoryId);
+    const status = clean(payload.status) || 'submitted';
+    requireEditableQuoteStatus(status);
     const amount = payload.amount === null || payload.amount === '' || payload.amount === undefined ? null : Number(payload.amount);
     const quote = await insertRow('quotes', {
       id: id('quo'),
       projectId,
       vendorId,
-      categoryId: clean(payload.categoryId) || vendor.categoryId,
+      categoryId,
       amount: Number.isFinite(amount) ? amount : null,
-      status: clean(payload.status) || 'submitted',
+      status,
       notes: clean(payload.notes),
       originalQuoteUrl: await resolveAttachment(payload, 'originalQuoteUrl', `quotes/${projectId}`),
       approvedAt: null,
@@ -817,14 +916,22 @@ async function executeAction(
     const quoteId = clean(payload.id);
     const existing = (await selectRows('quotes', { id: `eq.${quoteId}`, limit: '1' }))[0];
     if (!existing) throw new RequestError('Penawaran tidak ditemukan.', 'NOT_FOUND', 404);
+    requireProjectOpen(await requireProject(clean(existing.projectId)));
     if (existing.vendorArchivedAt || existing.archivedAt) {
       throw new RequestError('Penawaran arsip harus dikembalikan sebelum diedit.', 'QUOTE_ARCHIVED', 409);
     }
-    const amount = payload.amount === null || payload.amount === '' || payload.amount === undefined ? null : Number(payload.amount);
-    const originalQuoteUrl = await resolveAttachment(payload, 'originalQuoteUrl', `quotes/${existing.projectId}`);
+    const currentStatus = clean(existing.status);
+    const terminalStatus = currentStatus === 'approved' || currentStatus === 'rejected';
+    const status = terminalStatus ? currentStatus : clean(payload.status) || currentStatus;
+    if (!terminalStatus) requireEditableQuoteStatus(status);
+    const amountInput = payload.amount === null || payload.amount === '' || payload.amount === undefined ? null : Number(payload.amount);
+    const amount = Number.isFinite(amountInput) ? amountInput : null;
+    const originalQuoteUrl = currentStatus === 'approved'
+      ? clean(existing.originalQuoteUrl)
+      : await resolveAttachment(payload, 'originalQuoteUrl', `quotes/${existing.projectId}`);
     const patch = {
       amount: Number.isFinite(amount) ? amount : null,
-      status: clean(payload.status) || 'submitted',
+      status,
       notes: clean(payload.notes),
       originalQuoteUrl,
     };
@@ -835,6 +942,16 @@ async function executeAction(
     const quoteId = clean(payload.id);
     const quote = (await selectRows('quotes', { id: `eq.${quoteId}`, limit: '1' }))[0];
     if (!quote) throw new RequestError('Penawaran tidak ditemukan.', 'NOT_FOUND', 404);
+    requireProjectOpen(await requireProject(clean(quote.projectId)));
+    if (
+      (quote.status === 'approved' || quote.status === 'rejected') &&
+      (await findApprovedQuotes({
+        projectId: clean(quote.projectId),
+        categoryId: clean(quote.categoryId),
+      })).length
+    ) {
+      approvalLocked('Penawaran yang telah disetujui atau ditolak dalam kategori terkunci tidak dapat dihapus.');
+    }
     if (quote.vendorArchivedAt || quote.archivedAt) {
       throw new RequestError('Penawaran arsip harus dikembalikan sebelum dihapus.', 'QUOTE_ARCHIVED', 409);
     }
@@ -843,14 +960,18 @@ async function executeAction(
   }
   if (action === 'approveQuote') {
     requireRole(user.role, 'approver');
+    const quoteId = clean(payload.quoteId);
+    const quote = (await selectRows('quotes', { id: `eq.${quoteId}`, limit: '1' }))[0];
+    if (!quote) throw new RequestError('Penawaran tidak ditemukan.', 'NOT_FOUND', 404);
+    requireProjectOpen(await requireProject(clean(quote.projectId)));
     const result = await supabaseRequest<Row[]>('rpc/approve_quote', 'POST', {
-      p_quote_id: clean(payload.quoteId),
+      p_quote_id: quoteId,
       p_approved_by: actor.email,
     });
     const approved = result[0];
     if (!approved) throw new RequestError('Penawaran tidak ditemukan atau berada di arsip.', 'NOT_FOUND', 404);
     return {
-      quoteId: clean(payload.quoteId),
+      quoteId,
       projectId: approved.projectId,
       categoryId: approved.categoryId,
       approvedAt: approved.approvedAt,
@@ -859,14 +980,17 @@ async function executeAction(
   }
   if (action === 'cancelApproval') {
     requireRole(user.role, 'approver');
+    const projectId = clean(payload.projectId);
+    requireProjectOpen(await requireProject(projectId));
     await supabaseRequest('rpc/cancel_approval', 'POST', {
-      p_project_id: clean(payload.projectId),
+      p_project_id: projectId,
       p_category_id: clean(payload.categoryId),
     });
-    return { projectId: clean(payload.projectId), categoryId: clean(payload.categoryId) };
+    return { projectId, categoryId: clean(payload.categoryId) };
   }
   if (action === 'archivePackage' || action === 'unarchivePackage') {
     const projectId = clean(payload.projectId);
+    requireProjectOpen(await requireProject(projectId));
     const categoryId = clean(payload.categoryId);
     const archivedAt = action === 'archivePackage' ? now() : null;
     const archivedBy = action === 'archivePackage' ? actor.email : null;
@@ -883,6 +1007,22 @@ async function executeAction(
     const quoteId = clean(payload.quoteId);
     const quote = (await selectRows('quotes', { id: `eq.${quoteId}`, limit: '1' }))[0];
     if (!quote) throw new RequestError('Penawaran vendor tidak ditemukan.', 'NOT_FOUND', 404);
+    requireProjectOpen(await requireProject(clean(quote.projectId)));
+    const packageLocked = (await findApprovedQuotes({
+      projectId: clean(quote.projectId),
+      categoryId: clean(quote.categoryId),
+    })).length > 0;
+    if (
+      action === 'unarchiveVendorQuote'
+        ? packageLocked && quote.status === 'approved'
+        : packageLocked && (quote.status === 'approved' || quote.status === 'rejected')
+    ) {
+      approvalLocked(
+        action === 'unarchiveVendorQuote'
+          ? 'Penawaran tidak dapat dipulihkan ke kategori yang telah disetujui.'
+          : 'Penawaran yang telah disetujui atau ditolak dalam kategori terkunci tidak dapat diarsipkan.',
+      );
+    }
     if (quote.archivedAt) throw new RequestError('Penawaran berada di History. Pulihkan paket dari History terlebih dahulu.', 'QUOTE_IN_HISTORY', 409);
     const project = (await selectRows('projects', { id: `eq.${quote.projectId}`, limit: '1' }))[0];
     if (!project || project.archivedAt) throw new RequestError('Penawaran pada proyek arsip tidak dapat diubah.', 'PROJECT_ARCHIVED', 409);
@@ -890,6 +1030,52 @@ async function executeAction(
     const vendorArchivedBy = action === 'archiveVendorQuote' ? actor.email : null;
     const [updated] = await patchRows('quotes', { id: `eq.${quoteId}` }, { vendorArchivedAt, vendorArchivedBy });
     return { quote: await presentQuote(updated) };
+  }
+  if (action === 'finishProject' || action === 'reopenProject') {
+    requireRole(user.role, 'requester');
+    const projectId = requiredText(payload.projectId, 'Proyek');
+    const project = await requireProject(projectId);
+    if (action === 'reopenProject') {
+      if (!project.finishedAt) {
+        throw new RequestError('Proyek belum selesai.', 'PROJECT_NOT_FINISHED', 409);
+      }
+      const [updated] = await patchRows(
+        'projects',
+        { id: `eq.${projectId}` },
+        { finishedAt: null, finishedBy: null },
+      );
+      return { projectId, finishedAt: updated.finishedAt, finishedBy: updated.finishedBy };
+    }
+    if (project.finishedAt) {
+      throw new RequestError('Proyek sudah selesai.', 'PROJECT_ALREADY_FINISHED', 409);
+    }
+    const quotes = await selectRows('quotes', {
+      projectId: `eq.${projectId}`,
+      archivedAt: 'is.null',
+    });
+    const categories = new Map<string, Row[]>();
+    for (const quote of quotes) {
+      const categoryId = clean(quote.categoryId);
+      categories.set(categoryId, [...(categories.get(categoryId) ?? []), quote]);
+    }
+    const allCategoriesApproved =
+      categories.size > 0 &&
+      [...categories.values()].every((categoryQuotes) =>
+        categoryQuotes.some(
+          (quote) => quote.status === 'approved' && !quote.vendorArchivedAt,
+        ),
+      );
+    if (!allCategoriesApproved) {
+      throw new RequestError(
+        'Proyek hanya dapat diselesaikan jika setiap kategori aktif telah disetujui.',
+        'FINISH_CONDITIONS_NOT_MET',
+        409,
+      );
+    }
+    const finishedAt = now();
+    const finishedBy = actor.email;
+    await patchRows('projects', { id: `eq.${projectId}` }, { finishedAt, finishedBy });
+    return { projectId, finishedAt, finishedBy };
   }
 
   throw new RequestError('Permintaan operasi tidak dikenali.', 'INVALID_ACTION', 400);
@@ -899,7 +1085,8 @@ const ALLOWED_ACTIONS = new Set([
   'verifyAndBootstrap', 'getHistoryData', 'addCategory', 'updateCategory', 'deleteCategory', 'addProject', 'updateProject',
   'addVendor', 'updateVendor', 'deleteVendor', 'addQuote', 'updateQuote', 'deleteQuote', 'approveQuote',
   'cancelApproval', 'archivePackage', 'unarchivePackage', 'archiveVendorQuote', 'unarchiveVendorQuote',
-  'archiveProject', 'unarchiveProject', 'getReviewSnapshot', 'submitQuoteReview', 'markQuoteRevised',
+  'archiveProject', 'unarchiveProject', 'finishProject', 'reopenProject',
+  'getReviewSnapshot', 'submitQuoteReview', 'markQuoteRevised',
   'resetReviewPackage', 'getVendorComments', 'uploadVendorCommentEvidence', 'addVendorComment',
   'deleteVendorCommentEvidence', 'deleteVendorComment',
 ]);

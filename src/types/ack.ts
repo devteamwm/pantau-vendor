@@ -1,1 +1,1 @@
-export type AckStatus = 'approved' | 'partial' | 'pending';
+export type AckStatus = 'approved' | 'partial' | 'pending' | 'finished';

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Archive, Pencil, Plus } from 'lucide-react';
+import { Archive, CheckCircle2, Pencil, Plus, Undo2 } from 'lucide-react';
 import { ActivityTimeline } from '@/components/history/ActivityTimeline';
 import { ArchiveBanner } from '@/components/history/ArchiveBanner';
 import { RestoreHeaderButton } from '@/components/history/RestoreHeaderButton';
@@ -77,11 +77,13 @@ export function ProjectDetailPage({
   onNotify,
 }: ProjectDetailPageProps) {
   const isRequester = role === 'requester';
-  const readOnly = Boolean(project.archivedAt);
+  const readOnly = Boolean(project.archivedAt || project.finishedAt);
+  const isFinished = Boolean(project.finishedAt);
   const { quotes: historyQuotes, loading: historyLoading, error: historyError, load } = history;
 
   const [stageFilter, setStageFilter] = useState<QuoteStage | null>(null);
   const [detailQuoteId, setDetailQuoteId] = useState<string | null>(null);
+  const [quoteDefaultCategoryId, setQuoteDefaultCategoryId] = useState<string>();
   const projectForm = useDialogState<Project>();
   const quoteForm = useDialogState<Quote>();
   const reviewDialog = useDialogState<QuoteRow>();
@@ -90,8 +92,8 @@ export function ProjectDetailPage({
   );
 
   useEffect(() => {
-    if (readOnly && !historyQuotes && !historyLoading && !historyError) load();
-  }, [readOnly, historyQuotes, historyLoading, historyError, load]);
+    if (project.archivedAt && !historyQuotes && !historyLoading && !historyError) load();
+  }, [project.archivedAt, historyQuotes, historyLoading, historyError, load]);
 
   const vendorMap = useMemo(
     () => new Map(vendors.map((vendor) => [vendor.id, vendor])),
@@ -116,7 +118,7 @@ export function ProjectDetailPage({
     [project, projectQuotes, vendorMap, reviews.activity, userNamesByEmail],
   );
 
-  if (readOnly && historyQuotes === null) {
+  if (project.archivedAt && historyQuotes === null) {
     return historyError ? (
       <StatePanel tone="error" message={historyError} actionLabel="Coba Lagi" onAction={load} />
     ) : (
@@ -186,7 +188,11 @@ export function ProjectDetailPage({
   const summaryItems = [
     {
       label: 'Status',
-      value: <AckStatusBadge status={getAckStatus(approvedCount, packages.length)} />,
+      value: (
+        <AckStatusBadge
+          status={getAckStatus(approvedCount, packages.length, isFinished)}
+        />
+      ),
     },
     { label: 'Kategori', value: `${packages.length} kategori` },
     { label: 'Disetujui', value: `${approvedCount} kategori` },
@@ -213,13 +219,51 @@ export function ProjectDetailPage({
     confirm(confirmRequests.archiveProject(project.name, () => actions.archiveProject(project.id)));
   const restoreProject = () =>
     confirm(confirmRequests.restoreProject(project.name, () => actions.restoreProject(project.id)));
+  const finishProject = () =>
+    confirm(confirmRequests.finishProject(project.name, () => actions.finishProject(project.id)));
+  const reopenProject = () =>
+    confirm(confirmRequests.reopenProject(project.name, () => actions.reopenProject(project.id)));
+  const canFinish = packages.length > 0 && approvedCount === packages.length;
 
   let headerAction;
-  if (isRequester && readOnly) {
+  if (isRequester && project.archivedAt) {
     headerAction = <RestoreHeaderButton onClick={restoreProject} />;
+  } else if (isRequester && isFinished) {
+    headerAction = (
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={reopenProject}
+          className="h-11 gap-2 bg-card px-6"
+        >
+          <Undo2 className="size-4" />
+          Aktifkan Kembali
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={archiveProject}
+          className="h-11 gap-2 bg-card px-6"
+        >
+          <Archive className="size-4" />
+          Arsipkan
+        </Button>
+      </div>
+    );
   } else if (isRequester) {
     headerAction = (
       <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={finishProject}
+          disabled={!canFinish}
+          className="h-11 gap-2 bg-card px-6"
+        >
+          <CheckCircle2 className="size-4" />
+          Selesaikan Proyek
+        </Button>
         <Button
           type="button"
           variant="outline"
@@ -238,7 +282,14 @@ export function ProjectDetailPage({
           <Archive className="size-4" />
           Arsipkan
         </Button>
-        <Button type="button" onClick={() => quoteForm.show()} className="h-11 gap-2 px-6">
+        <Button
+          type="button"
+          onClick={() => {
+            setQuoteDefaultCategoryId(undefined);
+            quoteForm.show();
+          }}
+          className="h-11 gap-2 px-6"
+        >
           <Plus className="size-4" />
           Penawaran
         </Button>
@@ -248,11 +299,13 @@ export function ProjectDetailPage({
 
   return (
     <div className="space-y-6">
-      {readOnly && (
+      {(project.archivedAt || project.finishedAt) && (
         <ArchiveBanner
           subject="Proyek"
           archivedAt={project.archivedAt}
           archivedBy={project.archivedBy}
+          finishedAt={project.finishedAt}
+          finishedBy={project.finishedBy}
           userNamesByEmail={userNamesByEmail}
         />
       )}
@@ -260,7 +313,17 @@ export function ProjectDetailPage({
       <PageHeader
         eyebrow="DETAIL PROYEK"
         title={project.name}
-        badge={readOnly ? <StatusBadge tone="archived">Arsip</StatusBadge> : undefined}
+        badge={
+          project.archivedAt
+            ? (
+              <StatusBadge tone={isFinished ? 'approved' : 'archived'}>
+                {isFinished ? 'Selesai & Diarsipkan' : 'Arsip'}
+              </StatusBadge>
+            )
+            : isFinished
+              ? <StatusBadge tone="approved">Selesai</StatusBadge>
+              : undefined
+        }
         description={`Diajukan oleh ${formatActor(project.createdBy, userNamesByEmail)}`}
         action={headerAction}
       />
@@ -292,6 +355,10 @@ export function ProjectDetailPage({
                 role={role}
                 readOnly={readOnly}
                 handlers={handlers}
+                onAddQuote={() => {
+                  setQuoteDefaultCategoryId(pkg.categoryId);
+                  quoteForm.show();
+                }}
                 onArchive={() => archivePackage(pkg)}
               />
             ))
@@ -313,6 +380,7 @@ export function ProjectDetailPage({
             onOpenChange={quoteForm.setOpen}
             quote={quoteForm.item}
             project={project}
+            defaultCategoryId={quoteDefaultCategoryId}
             vendors={vendors}
             categories={categories}
             onCreateVendor={actions.createVendor}

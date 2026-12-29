@@ -64,13 +64,19 @@ export function HistoryProjectDetail({
         subject="Proyek"
         archivedAt={project.archivedAt}
         archivedBy={project.archivedBy}
+        finishedAt={project.finishedAt}
+        finishedBy={project.finishedBy}
         userNamesByEmail={userNamesByEmail}
       />
 
       <PageHeader
         eyebrow="DETAIL PROYEK"
         title={project.name}
-        badge={<StatusBadge tone="archived">Arsip</StatusBadge>}
+        badge={
+          <StatusBadge tone={project.finishedAt ? 'approved' : 'archived'}>
+            {project.finishedAt ? 'Selesai & Diarsipkan' : 'Arsip'}
+          </StatusBadge>
+        }
         description={`Diajukan oleh ${formatActor(project.createdBy, userNamesByEmail)}`}
         action={canRestore ? <RestoreHeaderButton onClick={onRestore} /> : undefined}
       />

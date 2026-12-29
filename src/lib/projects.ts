@@ -75,7 +75,7 @@ export function buildProjectListItems(
         ready: !project.archivedAt || historyReady,
         packageCount: groups.size,
         approvedCount,
-        status: getAckStatus(approvedCount, groups.size),
+        status: getAckStatus(approvedCount, groups.size, Boolean(project.finishedAt)),
         categoryIds: new Set(groups.keys()),
         vendorIds: new Set(projectQuotes.map((quote) => quote.vendorId)),
       };
