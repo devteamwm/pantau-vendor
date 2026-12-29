@@ -109,3 +109,16 @@ export function formatShortDateId(iso: string | null | undefined): string {
     year: 'numeric',
   }).format(date);
 }
+
+export function formatNumericDateId(iso: string | null | undefined): string {
+  if (!iso) return '—';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '—';
+  return new Intl.DateTimeFormat('id-ID', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  })
+    .format(date)
+    .replaceAll('/', '-');
+}

@@ -1,0 +1,1 @@
+export const TABLE_HEAD_CLASS = 'px-4 text-xs font-bold text-primary';

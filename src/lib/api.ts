@@ -8,6 +8,12 @@ import type {
   QuoteStatus,
   Vendor,
 } from '../types/procurement';
+import type {
+  MarkRevisedInput,
+  ResetPackageInput,
+  ReviewSnapshot,
+  SubmitReviewInput,
+} from '../types/review';
 
 
 export class ApiError extends Error {
@@ -84,6 +90,9 @@ export const procurementApi = {
   addCategory: (name: string) =>
     callGas<{ category: Category }>('addCategory', { name }),
 
+  updateCategory: (id: string, name: string) =>
+    callGas<{ category: Category }>('updateCategory', { id, name }),
+
   deleteCategory: (id: string) =>
     callGas<{ id: string }>('deleteCategory', { id }),
 
@@ -115,7 +124,7 @@ export const procurementApi = {
     pic: string;
     description: string;
     chatContact: string;
-  }) => callGas<{ vendor: Vendor }>('addVendor', input),
+  }) => callGas<{ vendor: Vendor; category?: Category }>('addVendor', input),
 
   updateVendor: (input: {
     id: string;
@@ -125,7 +134,7 @@ export const procurementApi = {
     pic: string;
     description: string;
     chatContact: string;
-  }) => callGas<{ id: string }>('updateVendor', input),
+  }) => callGas<{ id: string; category?: Category }>('updateVendor', input),
 
   deleteVendor: (id: string) =>
     callGas<{ id: string }>('deleteVendor', { id }),
@@ -209,4 +218,15 @@ export const procurementApi = {
       archivedAt: string | null;
       archivedBy: string | null;
     }>('unarchiveProject', { projectId }),
+
+  getReviewSnapshot: () => callGas<ReviewSnapshot>('getReviewSnapshot'),
+
+  submitQuoteReview: (input: SubmitReviewInput) =>
+    callGas<ReviewSnapshot>('submitQuoteReview', { ...input }),
+
+  markQuoteRevised: (input: MarkRevisedInput) =>
+    callGas<ReviewSnapshot>('markQuoteRevised', { ...input }),
+
+  resetReviewPackage: (input: ResetPackageInput) =>
+    callGas<ReviewSnapshot>('resetReviewPackage', { ...input }),
 };

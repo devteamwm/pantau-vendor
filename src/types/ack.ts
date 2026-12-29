@@ -1,0 +1,1 @@
+export type AckStatus = 'approved' | 'partial' | 'pending';

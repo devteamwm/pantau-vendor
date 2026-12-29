@@ -6,3 +6,6 @@ coverage/
 *.log
 .env*
 !.env.example
+docs/summary/
+docs/old-data/
+supabase/.temp/

@@ -12,6 +12,10 @@ export interface Category {
   createdAt: string;
 }
 
+export interface CategorySummary extends Category {
+  vendorCount: number;
+}
+
 export interface Project {
   id: string;
   name: string;
@@ -54,8 +58,15 @@ export interface Quote {
   createdBy: string;
 }
 
+export interface VendorHistorySummary {
+  vendorId: string;
+  approvedProjectIds: string[];
+  archivedUnchosenCount: number;
+}
+
 export interface BootstrapData {
   userProfile: UserProfile;
+  userNamesByEmail: Record<string, string>;
   categories: Category[];
   projects: Project[];
   vendors: Vendor[];
@@ -65,18 +76,12 @@ export interface BootstrapData {
   vendorHistorySummaries?: VendorHistorySummary[];
 }
 
-export interface VendorHistorySummary {
-  vendorId: string;
-  approvedProjectIds: string[];
-  archivedUnchosenCount: number;
-}
-
 export interface HistoryData {
   projects: Project[];
   quotes: Quote[];
 }
 
-export type ActiveTab = 'projects' | 'vendors' | 'history';
+export type ActiveTab = 'projects' | 'vendors' | 'categories' | 'history';
 
 export type DrawerState =
   | { type: 'closed' }
