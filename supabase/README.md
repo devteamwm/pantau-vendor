@@ -18,7 +18,7 @@ The app now stores procurement records in Supabase. Google sign-in remains on Fi
 
 ### Apply later database changes
 
-For an existing deployment, apply files in [`migrations/`](./migrations) in filename order. The quote-review migration adds shared review state, review history, and its RPC functions.
+For an existing deployment, apply files in [`migrations/`](./migrations) in filename order. These migrations add shared quote-review state and vendor reviews with evidence files.
 
 - In Supabase SQL Editor, run the selected migration file.
 

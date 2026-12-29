@@ -28,7 +28,7 @@ interface VendorCommentsCardProps {
   error: string | null;
   onRetry: () => void;
   onAdd: (values: VendorCommentFormValues) => Promise<void>;
-  onRemove: (id: string) => Promise<void>;
+  onRemove: (id: string) => Promise<boolean>;
   onNotify: (text: string, tone?: ToastMessage['tone']) => void;
 }
 
@@ -80,8 +80,13 @@ export function VendorCommentsCard({
     const target = deleteDialog.item;
     if (!target) return;
     try {
-      await deleting.run(() => onRemove(target.id));
-      onNotify('Ulasan berhasil dihapus.');
+      const storageCleaned = await deleting.run(() => onRemove(target.id));
+      onNotify(
+        storageCleaned
+          ? 'Ulasan berhasil dihapus.'
+          : 'Ulasan dihapus, tetapi sebagian file bukti belum berhasil dihapus.',
+        storageCleaned ? 'success' : 'error',
+      );
       deleteDialog.setOpen(false);
     } catch (err) {
       onNotify(getErrorMessage(err, 'Gagal menghapus ulasan.'), 'error');
@@ -119,7 +124,10 @@ export function VendorCommentsCard({
             key={comment.id}
             comment={comment}
             userNamesByEmail={userNamesByEmail}
-            canDelete={canWrite && comment.createdBy === currentUserEmail}
+            canDelete={
+              canWrite &&
+              comment.createdBy.toLowerCase() === currentUserEmail.toLowerCase()
+            }
             onDelete={() => deleteDialog.show(comment)}
           />
         ))}
