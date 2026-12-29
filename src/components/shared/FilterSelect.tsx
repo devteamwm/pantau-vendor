@@ -23,6 +23,7 @@ interface FilterSelectProps<T extends string> {
   options: FilterOption<T>[];
   onChange: (value: T) => void;
   searchable?: boolean;
+  matchTriggerWidth?: boolean;
 }
 
 export function FilterSelect<T extends string>({
@@ -31,6 +32,7 @@ export function FilterSelect<T extends string>({
   options,
   onChange,
   searchable = false,
+  matchTriggerWidth = false,
 }: FilterSelectProps<T>) {
   const selectedLabel = options.find((option) => option.value === value)?.label;
   const [open, setOpen] = useState(false);
@@ -116,6 +118,17 @@ export function FilterSelect<T extends string>({
           </div>
         </PopoverContent>
       </Popover>
+    );
+  }
+
+  if (searchable && options.length >= SEARCHABLE_OPTION_THRESHOLD) {
+    return (
+      <SearchableOptionSelect
+        value={value}
+        onChange={onChange}
+        options={options}
+        placeholder={label}
+      />
     );
   }
 
