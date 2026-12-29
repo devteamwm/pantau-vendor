@@ -87,6 +87,19 @@ create table if not exists public.review_activity (
 );
 create index if not exists review_activity_at_idx on public.review_activity (at desc);
 
+create table if not exists public.vendor_comments (
+  id text primary key,
+  "vendorId" text not null references public.vendors(id) on delete cascade,
+  assessment smallint not null check (assessment between 1 and 5),
+  "text" text not null,
+  images text[] not null default '{}',
+  documents jsonb not null default '[]'::jsonb,
+  "createdAt" timestamptz not null default now(),
+  "createdBy" text not null
+);
+create index if not exists vendor_comments_vendor_created_idx
+  on public.vendor_comments ("vendorId", "createdAt" desc);
+
 alter table public.users enable row level security;
 alter table public.categories enable row level security;
 alter table public.projects enable row level security;
@@ -95,6 +108,7 @@ alter table public.quotes enable row level security;
 alter table public.quote_review_states enable row level security;
 alter table public.quote_reviews enable row level security;
 alter table public.review_activity enable row level security;
+alter table public.vendor_comments enable row level security;
 
 -- The application backend uses the Supabase service_role key through REST.
 -- Grant explicit table access because tables created in SQL Editor may not
@@ -108,7 +122,8 @@ grant select, insert, update, delete on table
   public.quotes,
   public.quote_review_states,
   public.quote_reviews,
-  public.review_activity
+  public.review_activity,
+  public.vendor_comments
 to service_role;
 
 create or replace function public.submit_quote_review(
@@ -315,7 +330,8 @@ values (
     'application/msword',
     'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     'image/jpeg',
-    'image/png'
+    'image/png',
+    'image/webp'
   ]
 )
 on conflict (id) do update

@@ -14,6 +14,7 @@ import type {
   ReviewSnapshot,
   SubmitReviewInput,
 } from '../types/review';
+import type { VendorComment, VendorCommentInput } from '../types/vendorComment';
 
 
 export class ApiError extends Error {
@@ -137,7 +138,7 @@ export const procurementApi = {
   }) => callGas<{ id: string; category?: Category }>('updateVendor', input),
 
   deleteVendor: (id: string) =>
-    callGas<{ id: string }>('deleteVendor', { id }),
+    callGas<{ id: string; storageCleaned: boolean }>('deleteVendor', { id }),
 
   addQuote: async (input: {
     vendorId: string;
@@ -229,4 +230,48 @@ export const procurementApi = {
 
   resetReviewPackage: (input: ResetPackageInput) =>
     callGas<ReviewSnapshot>('resetReviewPackage', { ...input }),
+
+  getVendorComments: (vendorId: string) =>
+    callGas<VendorComment[]>('getVendorComments', { vendorId }),
+
+  addVendorComment: async (input: VendorCommentInput) => {
+    const uploaded: Array<{ name: string; url: string }> = [];
+    try {
+      for (const file of input.files) {
+        const result = await callGas<{ name: string; url: string }>(
+          'uploadVendorCommentEvidence',
+          {
+            vendorId: input.vendorId,
+            attachment: await encodeFileAttachment(file),
+          },
+        );
+        uploaded.push(result);
+      }
+      return await callGas<VendorComment>('addVendorComment', {
+        vendorId: input.vendorId,
+        assessment: input.assessment,
+        text: input.text,
+        attachments: uploaded,
+      });
+    } catch (error) {
+      for (const attachment of uploaded) {
+        try {
+          const result = await callGas<{ storageCleaned: boolean }>('deleteVendorCommentEvidence', {
+            vendorId: input.vendorId,
+            url: attachment.url,
+          });
+          if (!result.storageCleaned) {
+            console.error('Vendor review evidence cleanup did not complete:', attachment.url);
+          }
+        } catch (cleanupError) {
+          console.error('Vendor review evidence cleanup failed:', cleanupError);
+        }
+      }
+      throw error;
+    }
+  },
+
+  deleteVendorComment: (id: string) =>
+    callGas<{ id: string; storageCleaned: boolean }>('deleteVendorComment', { id })
+      .then((result) => result.storageCleaned),
 };

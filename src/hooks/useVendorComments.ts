@@ -33,8 +33,9 @@ export function useVendorComments(vendorId: string, createdBy: string) {
   );
 
   const remove = useCallback(async (id: string) => {
-    await vendorCommentService.remove(id);
+    const storageCleaned = await vendorCommentService.remove(id);
     setComments((previous) => previous.filter((comment) => comment.id !== id));
+    return storageCleaned;
   }, []);
 
   return { comments, loading, error, reload: load, add, remove };

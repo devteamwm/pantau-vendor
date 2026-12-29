@@ -16,6 +16,7 @@ const FILE_TYPES: Record<string, string> = {
   jpg: 'image/jpeg',
   jpeg: 'image/jpeg',
   png: 'image/png',
+  webp: 'image/webp',
 };
 const SIGNED_URL_TTL_SECONDS = 60 * 60 * 24 * 7;
 const signedUrlCache = new Map<string, { url: string; expiresAt: number }>();
@@ -209,7 +210,7 @@ async function resolveAttachment(payload: Row, urlField: string, objectPrefix: s
   if (!bytes.length) throw new RequestError('File kosong tidak dapat di-upload.', 'INVALID_FILE', 400);
   if (bytes.length > MAX_UPLOAD_BYTES) throw new RequestError('Ukuran file maksimal 3 MB.', 'FILE_TOO_LARGE', 400);
 
-  const safeName = fileName.replace(/[\\/:*?"<>|\r\n]/g, '_').slice(0, 180);
+  const safeName = fileName.replace(/[^\w.-]/g, '_').slice(-180);
   const objectPath = `${objectPrefix}/${crypto.randomUUID()}-${safeName}`;
   const { url, key } = getSupabaseConfig();
   const response = await fetch(`${url}/storage/v1/object/${FILE_BUCKET}/${objectPath}`, {
@@ -229,6 +230,54 @@ async function resolveAttachment(payload: Row, urlField: string, objectPrefix: s
     throw new RequestError('Lampiran gagal disimpan ke Supabase Storage.', 'UPLOAD_FAILED', 502);
   }
   return `storage://${FILE_BUCKET}/${objectPath}`;
+}
+
+async function removeStoredAttachments(values: string[]) {
+  const paths = values
+    .map(attachmentUri)
+    .filter((path): path is string => Boolean(path));
+  if (!paths.length) return true;
+
+  try {
+    const { url, key } = getSupabaseConfig();
+    const response = await fetch(`${url}/storage/v1/object/${FILE_BUCKET}`, {
+      method: 'DELETE',
+      headers: {
+        apikey: key,
+        Authorization: `Bearer ${key}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ prefixes: paths }),
+      signal: AbortSignal.timeout(20000),
+    });
+    if (!response.ok) {
+      console.error('Supabase Storage removal failed:', response.status, await response.text());
+      return false;
+    }
+    return true;
+  } catch (error) {
+    console.error('Supabase Storage removal failed:', error);
+    return false;
+  }
+}
+
+function vendorEvidencePrefix(vendorId: string, email: string) {
+  const owner = email.toLowerCase().replace(/[^a-z0-9._-]/g, '_');
+  return `vendor-comments/${vendorId}/${owner}`;
+}
+
+function isOwnEvidence(url: string, vendorId: string, email: string) {
+  const prefix = `storage://${FILE_BUCKET}/${vendorEvidencePrefix(vendorId, email)}/`;
+  return url.startsWith(prefix) && /^[\w.-]+$/.test(url.slice(prefix.length));
+}
+
+function vendorEvidenceName(value: unknown) {
+  const fileName = clean(value).split(/[\\/]/).pop()?.slice(0, 180) ?? '';
+  const extension = fileName.toLowerCase().match(/\.([a-z0-9]+)$/)?.[1] ?? '';
+  if (!fileName || !['pdf', 'jpg', 'jpeg', 'png', 'webp'].includes(extension)) {
+    throw new RequestError('Format bukti tidak didukung. Gunakan JPG, PNG, WEBP, atau PDF.', 'INVALID_FILE_TYPE', 400);
+  }
+  return fileName;
 }
 
 async function presentUrl(value: unknown): Promise<string> {
@@ -410,6 +459,33 @@ async function loadReviewSnapshot() {
   };
 }
 
+async function presentVendorComment(row: Row) {
+  const documents = Array.isArray(row.documents) ? row.documents as Row[] : [];
+  return {
+    id: clean(row.id),
+    vendorId: clean(row.vendorId),
+    assessment: Number(row.assessment),
+    text: clean(row.text),
+    images: await Promise.all(
+      (Array.isArray(row.images) ? row.images : []).map((image) => presentUrl(image)),
+    ),
+    documents: await Promise.all(documents.map(async (document) => ({
+      name: clean(document.name),
+      url: await presentUrl(document.url),
+    }))),
+    createdAt: clean(row.createdAt),
+    createdBy: clean(row.createdBy).toLowerCase(),
+  };
+}
+
+async function loadVendorComments(vendorId: string) {
+  const rows = await selectRows('vendor_comments', {
+    vendorId: `eq.${vendorId}`,
+    order: 'createdAt.desc',
+  });
+  return Promise.all(rows.map(presentVendorComment));
+}
+
 function requiredText(value: unknown, label: string) {
   const result = clean(value);
   if (!result) {
@@ -427,6 +503,104 @@ async function executeAction(
   if (action === 'verifyAndBootstrap') return bootstrap({ ...user, name: user.name || actor.name });
   if (action === 'getHistoryData') return historyData();
   if (action === 'getReviewSnapshot') return loadReviewSnapshot();
+  if (action === 'getVendorComments') {
+    const vendorId = requiredText(payload.vendorId, 'Vendor');
+    return loadVendorComments(vendorId);
+  }
+
+  if (action === 'uploadVendorCommentEvidence') {
+    requireRole(user.role, 'requester');
+    const vendorId = requiredText(payload.vendorId, 'Vendor');
+    if (!(await selectRows('vendors', { id: `eq.${vendorId}`, limit: '1' })).length) {
+      throw new RequestError('Vendor tidak ditemukan.', 'NOT_FOUND', 404);
+    }
+    const attachment = payload.attachment as Row;
+    const fileName = vendorEvidenceName(attachment?.fileName);
+    const url = await resolveAttachment(
+      { attachment },
+      'url',
+      vendorEvidencePrefix(vendorId, actor.email),
+    );
+    return { name: fileName, url };
+  }
+
+  if (action === 'addVendorComment') {
+    requireRole(user.role, 'requester');
+    const vendorId = requiredText(payload.vendorId, 'Vendor');
+    const assessment = Number(payload.assessment);
+    if (!Number.isInteger(assessment) || assessment < 1 || assessment > 5) {
+      throw new RequestError('Penilaian harus bernilai 1 sampai 5.', 'VALIDATION_ERROR', 400);
+    }
+    const text = requiredText(payload.text, 'Komentar');
+    if (!(await selectRows('vendors', { id: `eq.${vendorId}`, limit: '1' })).length) {
+      throw new RequestError('Vendor tidak ditemukan.', 'NOT_FOUND', 404);
+    }
+    if (!Array.isArray(payload.attachments) || payload.attachments.length > 5) {
+      throw new RequestError('Maksimal 5 file bukti per ulasan.', 'INVALID_FILE', 400);
+    }
+    const attachments = payload.attachments.map((value) => {
+      const attachment = value as { name?: unknown; url?: unknown };
+      const name = vendorEvidenceName(attachment?.name);
+      const url = clean(attachment?.url);
+      if (!isOwnEvidence(url, vendorId, actor.email)) {
+        throw new RequestError('File bukti tidak valid atau bukan milik akun ini.', 'INVALID_FILE', 400);
+      }
+      return { name, url };
+    });
+    const images = attachments
+      .filter((attachment) => !attachment.name.toLowerCase().endsWith('.pdf'))
+      .map((attachment) => attachment.url);
+    const documents = attachments
+      .filter((attachment) => attachment.name.toLowerCase().endsWith('.pdf'));
+    const comment = await insertRow('vendor_comments', {
+      id: id('vcm'),
+      vendorId,
+      assessment,
+      text,
+      images,
+      documents,
+      createdAt: now(),
+      createdBy: actor.email,
+    });
+    try {
+      return await presentVendorComment(comment);
+    } catch (error) {
+      try {
+        await deleteRows('vendor_comments', { id: `eq.${comment.id}` });
+      } catch (cleanupError) {
+        console.error('Could not roll back vendor review after response preparation failed:', cleanupError);
+      }
+      throw error;
+    }
+  }
+
+  if (action === 'deleteVendorCommentEvidence') {
+    requireRole(user.role, 'requester');
+    const vendorId = requiredText(payload.vendorId, 'Vendor');
+    const url = requiredText(payload.url, 'File bukti');
+    if (!isOwnEvidence(url, vendorId, actor.email)) {
+      throw new RequestError('File bukti bukan milik akun ini.', 'FORBIDDEN', 403);
+    }
+    return { storageCleaned: await removeStoredAttachments([url]) };
+  }
+
+  if (action === 'deleteVendorComment') {
+    requireRole(user.role, 'requester');
+    const commentId = requiredText(payload.id, 'Ulasan');
+    const comment = (await selectRows('vendor_comments', { id: `eq.${commentId}`, limit: '1' }))[0];
+    if (!comment) throw new RequestError('Ulasan tidak ditemukan.', 'NOT_FOUND', 404);
+    if (clean(comment.createdBy).toLowerCase() !== actor.email) {
+      throw new RequestError('Anda hanya dapat menghapus ulasan yang Anda buat.', 'FORBIDDEN', 403);
+    }
+    await deleteRows('vendor_comments', { id: `eq.${commentId}` });
+    const documents = Array.isArray(comment.documents) ? comment.documents as Row[] : [];
+    const evidence = [
+      ...(Array.isArray(comment.images) ? comment.images.map(String) : []),
+      ...documents.map((document) => clean(document.url)),
+    ];
+    const storageCleaned = await removeStoredAttachments(evidence);
+    return { id: commentId, storageCleaned };
+  }
 
   if (action === 'submitQuoteReview') {
     requireRole(user.role, 'approver');
@@ -600,9 +774,17 @@ async function executeAction(
   }
   if (action === 'deleteVendor') {
     const vendorId = clean(payload.id);
+    const comments = await selectRows('vendor_comments', { vendorId: `eq.${vendorId}` });
+    const evidence = comments.flatMap((comment) => {
+      const documents = Array.isArray(comment.documents) ? comment.documents as Row[] : [];
+      return [
+        ...(Array.isArray(comment.images) ? comment.images.map(String) : []),
+        ...documents.map((document) => clean(document.url)),
+      ];
+    });
     await deleteRows('quotes', { vendorId: `eq.${vendorId}`, archivedAt: 'is.null' });
     await deleteRows('vendors', { id: `eq.${vendorId}` });
-    return { id: vendorId };
+    return { id: vendorId, storageCleaned: await removeStoredAttachments(evidence) };
   }
   if (action === 'addQuote') {
     const vendorId = clean(payload.vendorId);
@@ -718,7 +900,8 @@ const ALLOWED_ACTIONS = new Set([
   'addVendor', 'updateVendor', 'deleteVendor', 'addQuote', 'updateQuote', 'deleteQuote', 'approveQuote',
   'cancelApproval', 'archivePackage', 'unarchivePackage', 'archiveVendorQuote', 'unarchiveVendorQuote',
   'archiveProject', 'unarchiveProject', 'getReviewSnapshot', 'submitQuoteReview', 'markQuoteRevised',
-  'resetReviewPackage',
+  'resetReviewPackage', 'getVendorComments', 'uploadVendorCommentEvidence', 'addVendorComment',
+  'deleteVendorCommentEvidence', 'deleteVendorComment',
 ]);
 
 export async function handleProcurementRequest(request: Request): Promise<Response> {
