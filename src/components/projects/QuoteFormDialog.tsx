@@ -10,7 +10,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { VendorFormDialog } from '@/components/vendors/VendorFormDialog';
 import { QUOTE_PROGRESS_OPTIONS } from '@/config/projects';
-import { QUOTE_STATUS_LABELS } from '@/config/quote';
 import { useAsyncAction } from '@/hooks/useAsyncAction';
 import { useDialogState } from '@/hooks/useDialogState';
 import { createAttachmentValue, resolveAttachment } from '@/lib/attachments';
@@ -21,8 +20,6 @@ import type { AttachmentValue } from '@/types/attachment';
 import type { Category, Project, Quote, QuoteStatus, Vendor } from '@/types/procurement';
 import type { QuoteFormValues } from '@/types/project';
 import type { VendorFormValues } from '@/types/vendor';
-
-const ignoreChange = () => undefined;
 
 interface QuoteFormDialogProps {
   open: boolean;
@@ -203,18 +200,8 @@ export function QuoteFormDialog({
             </div>
           </FormField>
 
-          <FormField id="quote-status" label="Status penawaran" required>
-            {quote && decided ? (
-              <OptionSelect
-                id="quote-status"
-                value={quote.status}
-                onChange={ignoreChange}
-                options={[{ value: quote.status, label: QUOTE_STATUS_LABELS[quote.status] }]}
-                placeholder="Status penawaran"
-                disabled
-                className={LOCKED_SELECT_CLASS}
-              />
-            ) : (
+          {!decided && (
+            <FormField id="quote-status" label="Status penawaran" required>
               <OptionSelect
                 id="quote-status"
                 value={status}
@@ -222,10 +209,14 @@ export function QuoteFormDialog({
                 options={QUOTE_PROGRESS_OPTIONS}
                 placeholder="Pilih status penawaran"
               />
-            )}
-          </FormField>
+            </FormField>
+          )}
 
-          <FormField id="quote-notes" label="Catatan">
+          <FormField
+            id="quote-notes"
+            label="Catatan"
+            className={decided ? 'sm:col-span-2' : undefined}
+          >
             <Input
               id="quote-notes"
               value={notes}

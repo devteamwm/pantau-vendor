@@ -316,12 +316,12 @@ export function ProjectDetailPage({
         badge={
           project.archivedAt
             ? (
-              <StatusBadge tone={isFinished ? 'approved' : 'archived'}>
+              <StatusBadge tone={isFinished ? 'finished' : 'archived'}>
                 {isFinished ? 'Selesai & Diarsipkan' : 'Arsip'}
               </StatusBadge>
             )
             : isFinished
-              ? <StatusBadge tone="approved">Selesai</StatusBadge>
+              ? <StatusBadge tone="finished">Selesai</StatusBadge>
               : undefined
         }
         description={`Diajukan oleh ${formatActor(project.createdBy, userNamesByEmail)}`}

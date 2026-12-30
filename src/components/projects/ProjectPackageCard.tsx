@@ -49,15 +49,15 @@ export function ProjectPackageCard({
               type="button"
               size="sm"
               variant="outline"
-              onClick={onAddQuote}
+              onClick={onArchive}
               className="h-7 gap-1 bg-card px-3 text-xs"
             >
-              <Plus className="size-3" />
-              Penawaran
-            </Button>
-            <Button type="button" size="sm" onClick={onArchive} className="h-7 gap-1 px-3 text-xs">
               <Archive className="size-3" />
               Arsipkan
+            </Button>
+            <Button type="button" size="sm" onClick={onAddQuote} className="h-7 gap-1 px-3 text-xs">
+              <Plus className="size-3" />
+              Penawaran
             </Button>
           </div>
         )}

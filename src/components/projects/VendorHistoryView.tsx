@@ -28,7 +28,6 @@ export function VendorHistoryView({
       </DialogHeader>
       <ActivityList
         events={events}
-        variant="vendor"
         alwaysShowOtherFilter={false}
         emptyDescription="Aktivitas vendor akan muncul di sini."
       />

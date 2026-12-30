@@ -12,20 +12,20 @@ export function VendorCell({ row }: VendorCellProps) {
   const whatsAppUrl = normalizeWhatsAppUrl(vendor?.chatContact);
 
   return (
-    <div className="grid gap-0.5">
+    <div className="grid min-w-0 gap-0.5">
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="w-fit text-left text-xs font-semibold">
+        <span className="max-w-full break-words text-left text-xs font-semibold">
           {vendor?.name ?? 'Vendor tidak ditemukan'}
         </span>
         {vendorArchived && <StatusBadge tone="archived">Arsip</StatusBadge>}
       </div>
       {vendor?.pic &&
         (whatsAppUrl ? (
-          <TextLink href={whatsAppUrl} showIcon className="text-[10px]">
+          <TextLink href={whatsAppUrl} showIcon className="max-w-full break-words text-[10px]">
             {vendor.pic}
           </TextLink>
         ) : (
-          <p className="text-[10px] text-muted-foreground">{vendor.pic}</p>
+          <p className="max-w-full break-words text-[10px] text-muted-foreground">{vendor.pic}</p>
         ))}
     </div>
   );

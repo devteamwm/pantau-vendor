@@ -73,7 +73,7 @@ export function HistoryProjectDetail({
         eyebrow="DETAIL PROYEK"
         title={project.name}
         badge={
-          <StatusBadge tone={project.finishedAt ? 'approved' : 'archived'}>
+          <StatusBadge tone={project.finishedAt ? 'finished' : 'archived'}>
             {project.finishedAt ? 'Selesai & Diarsipkan' : 'Arsip'}
           </StatusBadge>
         }

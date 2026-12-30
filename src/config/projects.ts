@@ -19,7 +19,7 @@ export const ACK_STATUS_STYLES: Record<AckStatus, BadgeStyle> = {
   approved: { label: 'Sudah ACC', tone: 'approved' },
   partial: { label: 'Sebagian ACC', tone: 'ongoing' },
   pending: { label: 'Belum ACC', tone: 'archived' },
-  finished: { label: 'Selesai', tone: 'approved' },
+  finished: { label: 'Selesai', tone: 'finished' },
 };
 
 export const QUOTE_STAGE_STYLES: Record<QuoteStage, BadgeStyle> = {

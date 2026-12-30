@@ -23,11 +23,16 @@ interface VendorQuotesTableProps {
 }
 
 export function VendorQuotesTable({ rows, emptyMessage, onOpenProject }: VendorQuotesTableProps) {
+  const showOfferStatus = rows.some(
+    (row) => row.quote.status !== 'approved' && row.quote.status !== 'rejected',
+  );
+  const columns = showOfferStatus ? COLUMNS : COLUMNS.filter((column) => column !== 'Status penawaran');
+
   return (
     <Table>
       <TableHeader className="bg-muted">
         <TableRow>
-          {COLUMNS.map((column) => (
+          {columns.map((column) => (
             <TableHead key={column} className={TABLE_HEAD_CLASS}>
               {column}
             </TableHead>
@@ -38,7 +43,7 @@ export function VendorQuotesTable({ rows, emptyMessage, onOpenProject }: VendorQ
         {rows.length === 0 ? (
           <TableRow>
             <TableCell
-              colSpan={COLUMNS.length}
+              colSpan={columns.length}
               className="h-24 text-center text-sm text-muted-foreground"
             >
               {emptyMessage}
@@ -65,9 +70,11 @@ export function VendorQuotesTable({ rows, emptyMessage, onOpenProject }: VendorQ
               <TableCell className="px-4 text-xs tabular-nums">
                 {row.quote.amount === null ? '—' : formatRupiahFull(row.quote.amount)}
               </TableCell>
-              <TableCell className="px-4">
-                <QuoteStatusText status={row.quote.status} />
-              </TableCell>
+              {showOfferStatus && (
+                <TableCell className="px-4">
+                  <QuoteStatusText status={row.quote.status} />
+                </TableCell>
+              )}
               <TableCell className="px-4">
                 <VendorQuoteStatusBadges row={row} />
               </TableCell>

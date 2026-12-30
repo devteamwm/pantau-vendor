@@ -7,6 +7,8 @@ interface QuoteStatusTextProps {
 }
 
 export function QuoteStatusText({ status }: QuoteStatusTextProps) {
+  if (status === 'approved' || status === 'rejected') return null;
+
   const toneClass = QUOTE_STATUS_TEXT_CLASSES[status];
 
   if (!toneClass) return <span className="text-xs text-muted-foreground">—</span>;

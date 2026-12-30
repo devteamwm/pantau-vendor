@@ -20,7 +20,6 @@ interface ActivityListProps {
   footerAction?: ReactNode;
   alwaysShowOtherFilter?: boolean;
   emptyDescription?: string;
-  variant?: 'project' | 'vendor';
 }
 
 const BASE_FILTERS = [
@@ -40,7 +39,7 @@ export function eventStyle(event: TimelineEvent) {
       group: 'approved',
       label: 'ACC dibatalkan',
       icon: RotateCcw,
-      color: 'bg-amber-50 text-amber-800',
+      color: 'bg-badge-rejected text-foreground',
     };
   }
   if (suffix === 'approved' || kind === 'quote_approved') {
@@ -48,7 +47,7 @@ export function eventStyle(event: TimelineEvent) {
       group: 'approved',
       label: 'Disetujui',
       icon: Check,
-      color: 'bg-emerald-50 text-emerald-700',
+      color: 'bg-badge-approved text-foreground',
     };
   }
   if (suffix === 'submitted' || kind === 'quote_submitted') {
@@ -56,7 +55,7 @@ export function eventStyle(event: TimelineEvent) {
       group: 'submitted',
       label: 'Penawaran masuk',
       icon: FilePlus2,
-      color: 'bg-blue-50 text-blue-700',
+      color: 'bg-badge-archived text-foreground',
     };
   }
   if (suffix === 'archived') {
@@ -64,7 +63,7 @@ export function eventStyle(event: TimelineEvent) {
       group: 'other',
       label: 'Diarsipkan',
       icon: Archive,
-      color: 'bg-slate-100 text-slate-600',
+      color: 'bg-badge-archived text-foreground',
     };
   }
   if (suffix === 'created') {
@@ -80,7 +79,7 @@ export function eventStyle(event: TimelineEvent) {
       group: 'other',
       label: 'Review',
       icon: MessageSquareText,
-      color: 'bg-violet-50 text-violet-700',
+      color: 'bg-badge-ongoing text-foreground',
     };
   }
   if (kind === 'quote_revised') {
@@ -88,7 +87,7 @@ export function eventStyle(event: TimelineEvent) {
       group: 'other',
       label: 'Revisi',
       icon: RotateCcw,
-      color: 'bg-amber-50 text-amber-800',
+      color: 'bg-badge-ongoing text-foreground',
     };
   }
   return {
@@ -109,7 +108,6 @@ export function ActivityList({
   footerAction,
   alwaysShowOtherFilter = true,
   emptyDescription = 'Aktivitas akan muncul di sini.',
-  variant = 'project',
 }: ActivityListProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState('');
@@ -126,7 +124,6 @@ export function ActivityList({
   const filters = showOtherFilter
     ? [...BASE_FILTERS, { key: 'other' as const, label: 'Lainnya' }]
     : BASE_FILTERS;
-  const vendorVariant = variant === 'vendor';
   const matching = sorted.filter((event) => {
     const needle = query.trim().toLocaleLowerCase('id');
     return (
@@ -252,10 +249,7 @@ export function ActivityList({
                 <div key={date}>
                   <div className={index === 0 ? "top-0" : "sticky border-t -top-4 z-10 mb-3 flex items-center gap-3 bg-card py-2"}>
                     <h3
-                      className={cn(
-                        'shrink-0 font-semibold text-muted-foreground',
-                        vendorVariant ? 'text-[13px]' : 'text-xs',
-                      )}
+                      className="shrink-0 text-xs font-semibold text-muted-foreground"
                     >
                       {date}
                     </h3>
@@ -291,10 +285,7 @@ export function ActivityList({
                           <div className="min-w-0 flex-1 pb-1 pt-1">
                             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                               <p
-                                className={cn(
-                                  'min-w-0 break-words font-medium leading-5',
-                                  vendorVariant ? 'text-[15px]' : 'text-sm',
-                                )}
+                                className="min-w-0 break-words text-sm font-medium leading-5"
                               >
                                 {event.title}
                               </p>
@@ -305,10 +296,7 @@ export function ActivityList({
                               )}
                             </div>
                             <p
-                              className={cn(
-                                'mt-1.5 flex items-start gap-1.5 leading-5 text-muted-foreground',
-                                vendorVariant ? 'text-[13px]' : 'text-xs',
-                              )}
+                              className="mt-1.5 flex items-start gap-1.5 text-xs leading-5 text-muted-foreground"
                             >
                               <UserRound
                                 className="mt-0.5 size-3.5 shrink-0"

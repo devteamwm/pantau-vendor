@@ -29,12 +29,26 @@ interface PackageQuotesTableProps {
 
 export function PackageQuotesTable({ rows, role, readOnly, handlers }: PackageQuotesTableProps) {
   const showActions = !readOnly && rows.some((row) => hasQuoteRowAction(row, role));
+  const showOfferStatus = rows.some((row) => row.quote.status !== 'approved' && row.quote.status !== 'rejected');
+  const columns = showOfferStatus ? COLUMNS : COLUMNS.filter((column) => column !== 'Status penawaran');
+  const columnWidths = showOfferStatus
+    ? showActions
+      ? ['23%', '17%', '17%', '11%', '10%', '22%']
+      : ['31%', '22%', '20%', '12%', '15%']
+    : showActions
+      ? ['30%', '22%', '12%', '14%', '22%']
+      : ['40%', '26%', '13%', '21%'];
 
   return (
-    <Table>
+    <Table className="table-fixed">
+      <colgroup>
+        {columnWidths.map((width, index) => (
+          <col key={`${columns[index] ?? 'actions'}-width`} style={{ width }} />
+        ))}
+      </colgroup>
       <TableHeader className="bg-muted">
         <TableRow>
-          {COLUMNS.map((column) => (
+          {columns.map((column) => (
             <TableHead key={column} className={TABLE_HEAD_CLASS}>
               {column}
             </TableHead>
@@ -53,12 +67,14 @@ export function PackageQuotesTable({ rows, role, readOnly, handlers }: PackageQu
               aria-label={`Lihat detail vendor ${row.vendor?.name ?? 'tidak ditemukan'}`}
               className={cn(row.vendorArchived && 'opacity-60')}
             >
-              <TableCell className="px-4 py-3">
+              <TableCell className="min-w-0 whitespace-normal break-words px-4 py-3">
                 <VendorCell row={row} />
               </TableCell>
-              <TableCell className="px-4">
-                <QuoteStatusText status={row.quote.status} />
-              </TableCell>
+              {showOfferStatus && (
+                <TableCell className="min-w-0 whitespace-normal break-words px-4">
+                  <QuoteStatusText status={row.quote.status} />
+                </TableCell>
+              )}
               <TableCell className="px-4 text-xs tabular-nums">
                 {row.quote.amount === null ? '—' : formatRupiahFull(row.quote.amount)}
               </TableCell>
@@ -75,7 +91,7 @@ export function PackageQuotesTable({ rows, role, readOnly, handlers }: PackageQu
                 <QuoteStageBadge row={row} />
               </TableCell>
               {showActions && (
-                <TableCell className="px-4">
+                <TableCell className="whitespace-nowrap px-4">
                   <QuoteRowActions row={row} role={role} handlers={handlers} />
                 </TableCell>
               )}

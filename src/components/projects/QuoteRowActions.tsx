@@ -33,7 +33,7 @@ export function QuoteRowActions({ row, role, handlers }: QuoteRowActionsProps) {
 
   if (role === 'approver') {
     return (
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-nowrap items-center gap-1.5 whitespace-nowrap">
         {reviewable && (
           <RowActionButton icon={ClipboardCheck} label="Review" onClick={() => handlers.onReview(row)} />
         )}
@@ -52,9 +52,9 @@ export function QuoteRowActions({ row, role, handlers }: QuoteRowActionsProps) {
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div className="flex flex-nowrap items-center gap-1.5 whitespace-nowrap">
       <RowActionButton icon={Pencil} label="Edit" onClick={() => handlers.onEdit(row)} />
-      {stage !== 'approved' && (
+      {stage !== 'approved' && stage !== 'on_review' && stage !== 'rejected' && (
         <RowActionButton icon={Trash2} label="Hapus" onClick={() => handlers.onDelete(row)} />
       )}
       <RowActionButton icon={Archive} label="Arsipkan" onClick={() => handlers.onArchive(row)} />

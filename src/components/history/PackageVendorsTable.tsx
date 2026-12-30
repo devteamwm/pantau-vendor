@@ -36,11 +36,14 @@ interface PackageVendorsTableProps {
 }
 
 export function PackageVendorsTable({ rows, onViewQuote }: PackageVendorsTableProps) {
+  const showOfferStatus = rows.some((row) => row.quote.status !== 'approved' && row.quote.status !== 'rejected');
+  const columns = showOfferStatus ? COLUMNS : COLUMNS.filter((column) => column !== 'Status penawaran');
+
   return (
     <Table>
       <TableHeader className="bg-muted">
         <TableRow>
-          {COLUMNS.map((column) => (
+          {columns.map((column) => (
             <TableHead key={column} className={TABLE_HEAD_CLASS}>
               {column}
             </TableHead>
@@ -62,9 +65,11 @@ export function PackageVendorsTable({ rows, onViewQuote }: PackageVendorsTablePr
                 <p className="text-xs font-semibold">{vendor?.name ?? 'Vendor tidak ditemukan'}</p>
                 <VendorPic vendor={vendor} />
               </TableCell>
-              <TableCell className="px-4">
-                <QuoteStatusText status={quote.status} />
-              </TableCell>
+              {showOfferStatus && (
+                <TableCell className="px-4">
+                  <QuoteStatusText status={quote.status} />
+                </TableCell>
+              )}
               <TableCell className="px-4 text-xs tabular-nums">
                 {quote.amount === null ? '—' : formatRupiahFull(quote.amount)}
               </TableCell>

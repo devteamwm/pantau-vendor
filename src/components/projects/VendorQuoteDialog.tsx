@@ -177,9 +177,11 @@ export function VendorQuoteDialog({
                     <InfoField label="Status">
                       <QuoteStageBadge row={row} />
                     </InfoField>
-                    <InfoField label="Status penawaran">
-                      <QuoteStatusText status={quote.status} />
-                    </InfoField>
+                    {quote.status !== 'approved' && quote.status !== 'rejected' && (
+                      <InfoField label="Status penawaran">
+                        <QuoteStatusText status={quote.status} />
+                      </InfoField>
+                    )}
                     <InfoField label="Nilai penawaran">
                       <span className="text-lg">
                         {quote.amount === null
@@ -214,7 +216,7 @@ export function VendorQuoteDialog({
                     Riwayat vendor ({events.length})
                   </p>
                   <p
-                    className="mt-1 truncate text-[13px] text-muted-foreground"
+                    className="mt-1 truncate text-xs text-muted-foreground"
                     title={latestEvent?.title}
                   >
                     {latestEvent

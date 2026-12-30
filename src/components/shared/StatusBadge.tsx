@@ -2,13 +2,14 @@ import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 
-export type StatusBadgeTone = 'approved' | 'rejected' | 'archived' | 'ongoing';
+export type StatusBadgeTone = 'approved' | 'rejected' | 'archived' | 'ongoing' | 'finished';
 
 const TONE_CLASSES: Record<StatusBadgeTone, string> = {
   approved: 'bg-badge-approved',
   rejected: 'bg-badge-rejected',
   archived: 'bg-badge-archived',
   ongoing: 'bg-badge-ongoing',
+  finished: 'bg-badge-finished',
 };
 
 interface StatusBadgeProps {

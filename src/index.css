@@ -42,6 +42,7 @@
   --badge-rejected: #f0a9af;
   --badge-archived: #d1dfec;
   --badge-ongoing: #e3d2e5;
+  --badge-finished: #f6d8b6;
 }
 
 @theme inline {
@@ -75,6 +76,7 @@
   --color-badge-rejected: var(--badge-rejected);
   --color-badge-archived: var(--badge-archived);
   --color-badge-ongoing: var(--badge-ongoing);
+  --color-badge-finished: var(--badge-finished);
 }
 
 @layer base {
