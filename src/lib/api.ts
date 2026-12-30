@@ -220,6 +220,20 @@ export const procurementApi = {
       archivedBy: string | null;
     }>('unarchiveProject', { projectId }),
 
+  finishProject: (projectId: string) =>
+    callGas<{
+      projectId: string;
+      finishedAt: string;
+      finishedBy: string;
+    }>('finishProject', { projectId }),
+
+  reopenProject: (projectId: string) =>
+    callGas<{
+      projectId: string;
+      finishedAt: null;
+      finishedBy: null;
+    }>('reopenProject', { projectId }),
+
   getReviewSnapshot: () => callGas<ReviewSnapshot>('getReviewSnapshot'),
 
   submitQuoteReview: (input: SubmitReviewInput) =>

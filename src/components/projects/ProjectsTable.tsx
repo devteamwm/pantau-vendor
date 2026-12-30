@@ -96,7 +96,9 @@ export function ProjectsTable({
                       />
                     ) : (
                       <>
-                        <RowActionButton icon={Pencil} label="Edit" onClick={() => onEdit(item)} />
+                        {!item.project.finishedAt && (
+                          <RowActionButton icon={Pencil} label="Edit" onClick={() => onEdit(item)} />
+                        )}
                         <RowActionButton
                           icon={Archive}
                           label="Arsipkan"

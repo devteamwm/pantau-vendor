@@ -19,6 +19,22 @@ export const confirmRequests = {
     onConfirm,
   }),
 
+  finishProject: (project: string, onConfirm: Run): ConfirmRequest => ({
+    title: 'Selesaikan Proyek',
+    description: `Proyek "${project}" akan diselesaikan dan tidak dapat diubah sampai diaktifkan kembali.`,
+    confirmLabel: 'Selesaikan Proyek',
+    tone: 'primary',
+    onConfirm,
+  }),
+
+  reopenProject: (project: string, onConfirm: Run): ConfirmRequest => ({
+    title: 'Aktifkan Kembali Proyek',
+    description: `Proyek "${project}" akan kembali aktif dan statusnya menjadi Sudah ACC.`,
+    confirmLabel: 'Aktifkan Kembali',
+    tone: 'warning',
+    onConfirm,
+  }),
+
   archivePackage: (category: string, project: string, onConfirm: Run): ConfirmRequest => ({
     title: 'Arsipkan Kategori',
     description: `Kategori "${category}" untuk proyek "${project}" akan dipindahkan ke Arsip.`,

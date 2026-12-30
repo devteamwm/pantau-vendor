@@ -56,6 +56,7 @@ export interface QuoteFormValues {
   id?: string;
   vendorId: string;
   projectId: string;
+  categoryId: string;
   amount: number | null;
   status: QuoteStatus;
   notes: string;
@@ -92,6 +93,8 @@ export interface ProjectDetailActions {
   archivePackage: (projectId: string, categoryId: string) => Promise<void>;
   archiveProject: (projectId: string) => Promise<void>;
   restoreProject: (projectId: string) => Promise<void>;
+  finishProject: (projectId: string) => Promise<void>;
+  reopenProject: (projectId: string) => Promise<void>;
   approveQuote: (quoteId: string) => Promise<void>;
   cancelApproval: (projectId: string, categoryId: string, quoteIds: string[]) => Promise<void>;
   submitReview: (row: QuoteRow, values: ReviewFormValues) => Promise<void>;
